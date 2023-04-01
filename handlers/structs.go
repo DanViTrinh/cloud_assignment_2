@@ -9,3 +9,9 @@ type Status struct {
 	Version         string  `json:"version"`
 	Uptime          float64 `json:"uptime"`
 }
+
+type CountryInfo struct {
+	Name      string
+	Year      int
+	Renewable float64
+}
