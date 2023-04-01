@@ -1,7 +1,7 @@
-package handlers
+package structs
 
 // Status
-//A struct for status
+// A struct for status
 type Status struct {
 	countries_api   int     `json:"countriesapi"`
 	notification_db int     `json:"notification_db"`

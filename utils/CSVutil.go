@@ -1,15 +1,15 @@
 package utils
 
 import (
-	"assignment2/handlers"
+	"assignment2/structs"
 	"encoding/csv"
 	"os"
 	"strconv"
 )
 
 // ReadCSVCountries function to read the csv file and returns a map between
-//country codes and a list of entries for energy
-func ReadCSVCountries() (map[string][]handlers.CountryInfo, error) {
+// country codes and a list of entries for energy
+func ReadCSVCountries() (map[string][]structs.CountryInfo, error) {
 	file, err := os.Open("Data/renewable-share-energy.csv")
 	if err != nil {
 		return nil, err
@@ -26,7 +26,7 @@ func ReadCSVCountries() (map[string][]handlers.CountryInfo, error) {
 		return nil, err
 	}
 	values = values[1:]
-	countries := make(map[string][]handlers.CountryInfo)
+	countries := make(map[string][]structs.CountryInfo)
 	for _, value := range values {
 		code := value[1]
 		if code != "" {
@@ -41,12 +41,12 @@ func ReadCSVCountries() (map[string][]handlers.CountryInfo, error) {
 			}
 			//check if country is not in map
 			if _, ok := countries[code]; ok == false {
-				countries[code] = []handlers.CountryInfo{{Name: name, Code: code,
+				countries[code] = []structs.CountryInfo{{Name: name, Code: code,
 					Year: year, Renewable: renewable}}
 			} else {
 				entries, _ := countries[code]
 				entries = append(entries,
-					handlers.CountryInfo{Name: name, Code: code, Year: year, Renewable: renewable})
+					structs.CountryInfo{Name: name, Code: code, Year: year, Renewable: renewable})
 				countries[code] = entries
 			}
 		}
