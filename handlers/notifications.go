@@ -1,0 +1,88 @@
+package handlers
+
+import (
+	"log"
+	"net/http"
+)
+//TODO: clean up documentation
+
+// Handler for registering and viewing webhooks
+func NotificationHandler(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+	case http.MethodPost:
+	case http.MethodDelete:
+	default:
+		log.Println("No implementation for method " + r.Method)
+		http.Error(w, http.StatusText(http.StatusNotImplemented),
+			http.StatusNotImplemented)
+	}
+}
+
+// Displays registered webhook or webhooks.
+// Displays specific webhook if id is given in url path.
+// Plural if no id is given in path. 
+// 
+// Request
+// 		Method: GET
+// 		Path: /energy/v1/notifications/{id} or Path: /energy/v1/notifications/
+// 
+// Example response: 
+//	     {
+//	     "webhook_id": "OIdksUDwveiwe",
+//	     "url": "https://localhost:8080/client/",
+//	     "country": "NOR",
+//	     "calls": 5
+//	     }
+//
+// Example response for plural:
+// [
+//    {
+//       "webhook_id": "OIdksUDwveiwe",
+//       "url": "https://localhost:8080/client/",
+//       "country": "NOR",
+//       "calls": 5
+//    },
+//    {
+//       "webhook_id": "DiSoisivucios",
+//       "url": "https://localhost:8081/anotherClient/",
+//       "country": "SWE",
+//       "calls": 2
+//    },
+//    ...
+// ]
+func viewRegisteredWebhooks(w http.ResponseWriter, r* http.Request) {
+
+}
+
+// Register a webhook 
+// 
+// Request: 
+	// Method: POST
+	// Path: /energy/v1/notifications/
+	// 
+	// {
+	//    "url": "https://localhost:8080/client/",
+	//    "country": "NOR",
+	//    "calls": 5
+	// }
+//
+// Response: 
+	// {
+	//     "webhook_id": "OIdksUDwveiwe"
+	// }
+func registerWebhook(w http.ResponseWriter, r* http.Request) {
+
+}
+
+// Delete a webhook with id of webhook
+// 
+// Request: 
+	// Method: DELETE
+	// Path: /energy/v1/notifications/{id}
+//  
+// Response:
+//	to be decided
+func deleteWebhook(w http.ResponseWriter, r* http.Request) {
+
+}
