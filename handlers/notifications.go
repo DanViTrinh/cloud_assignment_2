@@ -10,8 +10,11 @@ import (
 func NotificationHandler(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
+		viewRegisteredWebhooks(w,r);
 	case http.MethodPost:
+		registerWebhook(w,r)
 	case http.MethodDelete:
+		deleteWebhook(w,r)
 	default:
 		log.Println("No implementation for method " + r.Method)
 		http.Error(w, http.StatusText(http.StatusNotImplemented),
@@ -55,7 +58,7 @@ func viewRegisteredWebhooks(w http.ResponseWriter, r* http.Request) {
 
 }
 
-// Register a webhook 
+// Register a webhook only works on post requests.
 // 
 // Request: 
 	// Method: POST
