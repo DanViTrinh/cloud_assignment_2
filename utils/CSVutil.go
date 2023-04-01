@@ -17,7 +17,6 @@ func ReadCSVCountries() (map[string][]handlers.CountryInfo, error) {
 	defer func(file *os.File) {
 		err := file.Close()
 		if err != nil {
-
 		}
 	}(file)
 	reader := csv.NewReader(file)
@@ -42,12 +41,12 @@ func ReadCSVCountries() (map[string][]handlers.CountryInfo, error) {
 			}
 			//check if country is not in map
 			if _, ok := countries[code]; ok == false {
-				countries[code] = []handlers.CountryInfo{{Name: name,
+				countries[code] = []handlers.CountryInfo{{Name: name, Code: code,
 					Year: year, Renewable: renewable}}
 			} else {
 				entries, _ := countries[code]
 				entries = append(entries,
-					handlers.CountryInfo{Name: name, Year: year, Renewable: renewable})
+					handlers.CountryInfo{Name: name, Code: code, Year: year, Renewable: renewable})
 				countries[code] = entries
 			}
 		}

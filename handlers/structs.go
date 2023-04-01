@@ -12,6 +12,7 @@ type Status struct {
 
 type CountryInfo struct {
 	Name      string
+	Code      string
 	Year      int
 	Renewable float64
 }
