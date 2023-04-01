@@ -15,6 +15,7 @@ func main() {
 	}
 	//The handlers used in this application
 	http.HandleFunc(handlers.STATUS_ENDPOINT_PATH, handlers.StatusHandler)
+	http.HandleFunc(handlers.CURRENT_ENDPOINT_PATH, handlers.CurrentRenewablesHandler)
 
 	log.Println("Server starts on port " + port)
 	http.ListenAndServe(":"+port, nil)
