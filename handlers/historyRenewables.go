@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"math"
 	"net/http"
+	"strconv"
 	"strings"
 )
 
@@ -28,6 +30,16 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request) {
 	if len(urlinfo) == 6 {
 		countrystr = strings.ToUpper(strings.Replace(urlinfo[5], "%20", " ", -1))
 	}
+	//gets year specifiers
+	begin := -1
+	end := math.MaxInt
+	if i, err := strconv.Atoi(r.URL.Query().Get("begin")); err == nil {
+		begin = i
+	}
+	if i, err := strconv.Atoi(r.URL.Query().Get("end")); err == nil {
+		end = i
+	}
+
 	//loads the datasett.
 	countiresData, err := utils.ReadCSVCountries()
 	if err != nil {
@@ -42,7 +54,10 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request) {
 	} else {
 		output = utils.UnwarpMap(&countiresData)
 	}
-
+	//filters for years if they have been specified.
+	if begin != -1 || end != math.MaxInt {
+		output = getRecordsBetweenDates(&output, begin, end)
+	}
 	w.Header().Set("content-type", "application/json")
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "	")
@@ -51,4 +66,17 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
+}
+
+//getRecordsBetweenDates takes an array of CountryInfo structs and returns a
+// new array that has been filtered for years between begin and end
+func getRecordsBetweenDates(records *[]structs.CountryInfo, begin, end int) []structs.CountryInfo {
+
+	output := make([]structs.CountryInfo, 0)
+	for _, record := range *records {
+		if begin <= record.Year && record.Year <= end {
+			output = append(output, record)
+		}
+	}
+	return output
 }
