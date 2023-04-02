@@ -16,3 +16,13 @@ type CountryInfo struct {
 	Year      int
 	Renewable float64
 }
+
+type BorderCountry struct {
+	Name    Name     `json:"name"`
+	Borders []string `json:"borders"`
+	Isocode string   `json:"cca2"`
+}
+
+type Name struct {
+	Name string `json:"common"`
+}
