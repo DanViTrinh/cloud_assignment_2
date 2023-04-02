@@ -1,10 +1,14 @@
 package handlers
 
 import (
+	"assignment2/structs"
 	"log"
 	"net/http"
 )
 
+// StatusHandler
+//Handles different methods in status path. Only functionality for get
+//is implemented.
 func StatusHandler(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
@@ -15,6 +19,27 @@ func StatusHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+//statusHandlerGet
+//Contains the functionality for status endpoint
 func statusHandlerGet(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("content-type", "application/json")
 
+	var statusObj structs.Status
+
+	//Getting the response from countries API
+	respRestCountries, err := http.Get(REST_COUNTRIES_PATH)
+
+	if err != nil {
+		log.Println("Error when getting the response from REST countries API.")
+		statusObj.Countries_api = http.StatusServiceUnavailable
+	} else {
+		statusObj.Countries_api = respRestCountries.StatusCode
+	}
+
+	version := "V1"
+	statusObj.Version = version
+
+	//Gets the time since last service restart
+	upTime := GetTime()
+	statusObj.Uptime = upTime
 }
