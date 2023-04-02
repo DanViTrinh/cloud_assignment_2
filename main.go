@@ -8,6 +8,9 @@ import (
 )
 
 func main() {
+	//Sets start time
+	handlers.SetTime()
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		log.Println("$PORT has not been set. Default is 8080.")
@@ -18,7 +21,7 @@ func main() {
 	http.HandleFunc(handlers.CURRENT_ENDPOINT_PATH, handlers.CurrentRenewablesHandler)
 
 	http.HandleFunc(handlers.NOTIFICATIONS_ENDPOINT_PATH, handlers.NotificationHandler)
-	http.HandleFunc(handlers.NOTIFICATIONS_ENDPOINT_PATH + "/", handlers.NotificationHandler)
+	http.HandleFunc(handlers.NOTIFICATIONS_ENDPOINT_PATH+"/", handlers.NotificationHandler)
 
 	log.Println("Server starts on port " + port)
 	http.ListenAndServe(":"+port, nil)
