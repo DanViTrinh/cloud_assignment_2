@@ -23,8 +23,11 @@ func HistoryRenewablesHandler(w http.ResponseWriter, r *http.Request) {
 
 func histHandlerGet(w http.ResponseWriter, r *http.Request) {
 	urlinfo := strings.Split(strings.TrimSuffix(r.URL.Path, "/"), "/")
-	countrystr := strings.ToUpper(strings.Replace(urlinfo[5], "%20", " ", -1))
-
+	countrystr := ""
+	//checks if a country is specified on the path
+	if len(urlinfo) == 6 {
+		countrystr = strings.ToUpper(strings.Replace(urlinfo[5], "%20", " ", -1))
+	}
 	//loads the datasett.
 	countiresData, err := utils.ReadCSVCountries()
 	if err != nil {
@@ -36,6 +39,8 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request) {
 	output := make([]structs.CountryInfo, 0)
 	if countrystr != "" {
 		output = countiresData[countrystr]
+	} else {
+		output = utils.UnwarpMap(&countiresData)
 	}
 
 	w.Header().Set("content-type", "application/json")
@@ -46,5 +51,4 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
-
 }
