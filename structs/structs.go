@@ -3,9 +3,9 @@ package structs
 // Status
 // A struct for status
 type Status struct {
-	countries_api   int     `json:"countriesapi"`
-	notification_db int     `json:"notification_db"`
-	webhooks        int     `json:"webhooks"`
+	Countries_api   int     `json:"countriesapi"`
+	Notification_db int     `json:"notification_db"`
+	Webhooks        int     `json:"webhooks"`
 	Version         string  `json:"version"`
 	Uptime          float64 `json:"uptime"`
 }
