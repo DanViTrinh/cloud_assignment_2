@@ -1,7 +1,7 @@
 package handlers
 
 import (
-	"fmt"
+	"log"
 	"net/http"
 )
 
@@ -10,7 +10,7 @@ func StatusHandler(w http.ResponseWriter, r *http.Request) {
 	case http.MethodGet:
 		statusHandlerGet(w, r)
 	default:
-		fmt.Println("No implementation for method " + r.Method)
+		log.Println("No implementation for method " + r.Method)
 		http.Error(w, http.StatusText(http.StatusNotImplemented), http.StatusNotImplemented)
 	}
 }
