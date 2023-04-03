@@ -17,7 +17,7 @@ func main() {
 		port = "8080"
 	}
 	//The handlers used in this application
-	http.HandleFunc(handlers.STATUS_ENDPOINT_PATH, handlers.StatusHandler)
+	http.HandleFunc(handlers.STATUS_ENDPOINT_PATH, handlers.StatusHandler())
 	http.HandleFunc(handlers.CURRENT_ENDPOINT_PATH, handlers.CurrentRenewablesHandler)
 
 	http.HandleFunc(handlers.NOTIFICATIONS_ENDPOINT_PATH, handlers.NotificationHandler)
