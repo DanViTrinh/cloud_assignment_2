@@ -143,8 +143,11 @@ func searchForNeighbourCountriesCSV(year int, countryCode string, w http.Respons
 
 func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request) {
 	pathParts := strings.Split(r.URL.Path, "/")
-	if len(pathParts) < 5 {
-		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+	if len(pathParts) != 6 {
+		http.Error(w, "Invalid formatting. Format must be: "+
+			"energy/v1/renewables/current/{name or code of country}\n"+
+			"You can also add ?neighbours=true after the name/code to see stats"+
+			" of the neighbouring countries", http.StatusBadRequest)
 		log.Println("Format error, invalid length of request")
 		return
 	}
@@ -164,14 +167,14 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request) {
 	userSearchCountryCode := strings.ToUpper(url.QueryEscape(pathParts[5]))
 	if userSearchCountryCode == "" && booleanVariable == false {
 		countryInfo = SearchForAllCountries(2021, "", w)
-	} else if userSearchCountryCode == "" && booleanVariable == true {
-		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
-		log.Println("Formatting error, cannot search for neighbour with no country specified")
-		return
 	} else if userSearchCountryCode != "" && booleanVariable == false {
 		countryInfo = SearchForAllCountries(2021, userSearchCountryCode, w)
 	} else if booleanVariable == true {
 		countryInfo = searchForNeighbourCountriesCSV(2021, userSearchCountryCode, w)
+	} else if userSearchCountryCode == "" && booleanVariable == true {
+		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+		log.Println("Formatting error, cannot search for neighbour with no country specified")
+		return
 	}
 	w.Header().Add("content-type", "application/json")
 	err := json.NewEncoder(w).Encode(countryInfo)
