@@ -22,6 +22,38 @@ func NotificationHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// Register a webhook only works on post requests.
+// 
+// Request: 
+	// Method: POST
+	// Path: /energy/v1/notifications/
+	// 
+	// {
+	//    "url": "https://localhost:8080/client/",
+	//    "country": "NOR",
+	//    "calls": 5
+	// }
+//
+// Response: 
+	// {
+	//     "webhook_id": "OIdksUDwveiwe"
+	// }
+func registerWebhook(w http.ResponseWriter, r* http.Request) {
+
+}
+
+// Delete a webhook with id of webhook
+// 
+// Request: 
+	// Method: DELETE
+	// Path: /energy/v1/notifications/{id}
+//  
+// Response:
+//	to be decided
+func deleteWebhook(w http.ResponseWriter, r* http.Request) {
+
+}
+
 // Displays registered webhook or webhooks.
 // Displays specific webhook if id is given in url path.
 // Plural if no id is given in path. 
@@ -55,37 +87,5 @@ func NotificationHandler(w http.ResponseWriter, r *http.Request) {
 //    ...
 // ]
 func viewRegisteredWebhooks(w http.ResponseWriter, r* http.Request) {
-
-}
-
-// Register a webhook only works on post requests.
-// 
-// Request: 
-	// Method: POST
-	// Path: /energy/v1/notifications/
-	// 
-	// {
-	//    "url": "https://localhost:8080/client/",
-	//    "country": "NOR",
-	//    "calls": 5
-	// }
-//
-// Response: 
-	// {
-	//     "webhook_id": "OIdksUDwveiwe"
-	// }
-func registerWebhook(w http.ResponseWriter, r* http.Request) {
-
-}
-
-// Delete a webhook with id of webhook
-// 
-// Request: 
-	// Method: DELETE
-	// Path: /energy/v1/notifications/{id}
-//  
-// Response:
-//	to be decided
-func deleteWebhook(w http.ResponseWriter, r* http.Request) {
 
 }

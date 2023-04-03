@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"assignment2/structs"
+	"encoding/json"
 	"log"
 	"net/http"
 )
@@ -9,13 +10,16 @@ import (
 // StatusHandler
 //Handles different methods in status path. Only functionality for get
 //is implemented.
-func StatusHandler(w http.ResponseWriter, r *http.Request) {
-	switch r.Method {
-	case http.MethodGet:
-		statusHandlerGet(w, r)
-	default:
-		log.Println("No implementation for method " + r.Method)
-		http.Error(w, http.StatusText(http.StatusNotImplemented), http.StatusNotImplemented)
+func StatusHandler() func(http.ResponseWriter, *http.Request) {
+	return func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			statusHandlerGet(w, r)
+		default:
+			log.Println("No implementation for method " + r.Method)
+			http.Error(w, http.StatusText(http.StatusNotImplemented), http.StatusNotImplemented)
+			return
+		}
 	}
 }
 
@@ -42,4 +46,13 @@ func statusHandlerGet(w http.ResponseWriter, r *http.Request) {
 	//Gets the time since last service restart
 	upTime := GetTime()
 	statusObj.Uptime = upTime
+
+	err = json.NewEncoder(w).Encode(statusObj)
+	if err != nil {
+		if err != nil {
+			log.Println("Error during encoding: " + err.Error())
+			http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+			return
+		}
+	}
 }
