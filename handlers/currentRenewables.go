@@ -32,22 +32,13 @@ func SearchForAllCountries(year int, countryCode string, w http.ResponseWriter) 
 	var countryInfoFromCSV []structs.CountryInfo
 	for _, countries := range countriesCSV {
 		for _, info := range countries {
-			if info.Year == year && countryCode == "" {
-				info := structs.CountryInfo{
+			if info.Year == year && (countryCode == "" || info.Code == countryCode) {
+				countryInfoFromCSV = append(countryInfoFromCSV, structs.CountryInfo{
 					Name:      info.Name,
 					Code:      info.Code,
 					Year:      info.Year,
 					Renewable: info.Renewable,
-				}
-				countryInfoFromCSV = append(countryInfoFromCSV, info)
-			} else if info.Year == year && info.Code == countryCode {
-				info := structs.CountryInfo{
-					Name:      info.Name,
-					Code:      info.Code,
-					Year:      info.Year,
-					Renewable: info.Renewable,
-				}
-				countryInfoFromCSV = append(countryInfoFromCSV, info)
+				})
 			}
 		}
 	}
