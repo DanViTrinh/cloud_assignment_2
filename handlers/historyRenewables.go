@@ -77,9 +77,9 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-//GetRecordsBetweenDates takes an array of CountryInfo structs and returns a
+// GetRecordsBetweenDates takes an array of CountryInfo structs and returns a
 // new array that has been filtered for years between begin and end.
-//If END_DEFAULT and BEGINING_DEFAULT are passed it returns the full list again
+// If END_DEFAULT and BEGINING_DEFAULT are passed it returns the full list again
 func GetRecordsBetweenDates(records *[]structs.CountryInfo, begin, end int) []structs.CountryInfo {
 	output := make([]structs.CountryInfo, 0)
 	if begin == BEGINING_DEFAULT && end == END_DEFAULT {
@@ -95,8 +95,9 @@ func GetRecordsBetweenDates(records *[]structs.CountryInfo, begin, end int) []st
 }
 
 //TODO Decide if returning zero or nothing when the country has no record for the timeslice
-//CalculateAverageForEach takes a map of countries and returns a list of countries
-//with their average renewable scores over a time slice.
+
+// CalculateAverageForEach takes a map of countries and returns a list of countries
+// with their average renewable scores over a time slice.
 func CalculateAverageForEach(countries *map[string][]structs.CountryInfo, begin, end int) []structs.CountryInfoAverage {
 	output := make([]structs.CountryInfoAverage, 0)
 	for _, v := range *countries {
@@ -110,8 +111,8 @@ func CalculateAverageForEach(countries *map[string][]structs.CountryInfo, begin,
 	return output
 }
 
-//CalculateAverageBetween calculatges the average renewable energy for a country
-//over a period of time, The period of time is sliced via GetRecordsBetweenDates
+// CalculateAverageBetween calculatges the average renewable energy for a country
+// over a period of time, The period of time is sliced via GetRecordsBetweenDates
 func CalculateAverageBetween(country []structs.CountryInfo, begin, end int) float64 {
 	average := float64(0)
 	//filters for date if it has been specified
