@@ -10,28 +10,57 @@ import (
 	"google.golang.org/api/option"
 )
 
-var ctx context.Context
-var client *firestore.Client
+// Unified way of accessing webhooks
+type WebhooksStorage interface {
+	Add(webhook Webhook) (string, error)
+	Get(id string) (Webhook, error)
+	GetAll() ([]Webhook, error)
+}
+
+// TODO: move structs out
+
+// Represents a webhook
+type Webhook struct {
+	webHookId string `json:"webhook_id,omitempty"`
+	url       string `json:"url,omitempty"`
+	country   string `json:"country,omitempty"`
+	calls     int    `json:"calls,omitempty"`
+}
+
+// Represents a firestore storage connection
+type firestoreStorage struct {
+	fireStoreClient *firestore.Client
+	ctx             context.Context
+}
+
+// TODO: Fill body for functions
+
+func (connection *firestoreStorage) Add(Webhook Webhook) (string, error)
+
+func (connection *firestoreStorage) Get(id string) (Webhook, error)
+
+func (connection *firestoreStorage) GetAll() ([]Webhook, error)
 
 // Tries to make a new connection to the firestore with credential file and
-// returns client pointer if successful.
+// returns WebhooksStorage pointer if successful.
 // error is returned otherwise.
-func NewClient() (*firestore.Client, error) {
+func NewWebhooksStorage() (WebhooksStorage, error) {
 
-	ctx = context.Background()
+	storage := firestoreStorage{}
+	storage.ctx = context.Background()
 
 	// Loading credential file that is downloaded from firestore
 	sa := option.WithCredentialsFile(constants.FIRESTORE_AUTHENTICATION_PATH)
-	app, err := firebase.NewApp(ctx, nil, sa)
+	app, err := firebase.NewApp(storage.ctx, nil, sa)
 	if err != nil {
 		return nil, fmt.Errorf("error initializing app from firestore: %v", err)
 	}
 
-	client, err = app.Firestore(ctx)
+	storage.fireStoreClient, err = app.Firestore(storage.ctx)
 
 	if err != nil {
 		return nil, fmt.Errorf("error retrieving client from firestore: %v", err)
 	}
 
-	return client, nil
+	return &storage, nil
 }
