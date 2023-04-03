@@ -23,13 +23,13 @@ func CurrentRenewablesHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func SearchForAllCountries(year int, countryCode string) []structs.CountryInfo {
-	countries, err := utils.ReadCSVCountries()
+	countriesCSV, err := utils.ReadCSVCountries()
 	if err != nil {
 		log.Printf("error of some sort")
 		return nil
 	}
-	var countryInfo []structs.CountryInfo
-	for _, countries := range countries {
+	var countryInfoFromCSV []structs.CountryInfo
+	for _, countries := range countriesCSV {
 		for _, info := range countries {
 			if info.Year == year && countryCode == "" {
 				info := structs.CountryInfo{
@@ -38,7 +38,7 @@ func SearchForAllCountries(year int, countryCode string) []structs.CountryInfo {
 					Year:      info.Year,
 					Renewable: info.Renewable,
 				}
-				countryInfo = append(countryInfo, info)
+				countryInfoFromCSV = append(countryInfoFromCSV, info)
 			}
 			if info.Year == year && info.Code == strings.ToUpper(countryCode) {
 				info := structs.CountryInfo{
@@ -47,31 +47,48 @@ func SearchForAllCountries(year int, countryCode string) []structs.CountryInfo {
 					Year:      info.Year,
 					Renewable: info.Renewable,
 				}
-				countryInfo = append(countryInfo, info)
+				countryInfoFromCSV = append(countryInfoFromCSV, info)
 			}
 		}
 	}
-	return countryInfo
+	return countryInfoFromCSV
 }
 
-func searchForNeighbourCountries(year int, countryCode string) []structs.CountryInfo {
+func searchForCountryInAPI(countryISOCode string) []structs.BorderCountry {
+	urlCountry := REST_COUNTRIES_PATH_ALPHA + strings.ToUpper(countryISOCode)
+	var countryInfoFromAPI []structs.BorderCountry
+	get, err := http.Get(urlCountry)
+	if err != nil {
+		log.Println("Error when calling the restcountries api")
+		return nil
+	}
+	if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err != nil {
+		log.Println("Error when decoding country info into country BorderCountry struct")
+		return nil
+	}
+	return countryInfoFromAPI
+}
+
+func searchForBorderingCountriesAPI(countryISOCode string) {
+}
+
+func borderingCountriesInfoCSV(countryISOCode string, year int) {
+}
+
+func searchForNeighbourCountriesCSV(year int, countryCode string) []structs.CountryInfo {
 	countries, err := utils.ReadCSVCountries()
 	if err != nil {
 		log.Printf("error of some sort")
 		return nil
 	}
-	var countryInfo []structs.CountryInfo
+	var countryInfoFromCSV []structs.CountryInfo
 	for _, countries := range countries {
 		for _, info := range countries {
 			if info.Code == countryCode {
-				info := structs.CountryInfo{
-					//Search in restcountries API
-				}
-				countryInfo = append(countryInfo, info)
 			}
 		}
 	}
-	return nil
+	return countryInfoFromCSV
 }
 
 func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request) {
@@ -102,7 +119,7 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request) {
 	} else if userSearchCountryCode != "" && booleanVariable == false {
 		countryInfo = SearchForAllCountries(2021, userSearchCountryCode)
 	} else if booleanVariable == true {
-		countryInfo = searchForNeighbourCountries(2021, userSearchCountryCode)
+		countryInfo = searchForNeighbourCountriesCSV(2021, userSearchCountryCode)
 	}
 	w.Header().Add("content-type", "application/json")
 	err := json.NewEncoder(w).Encode(countryInfo)

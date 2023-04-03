@@ -53,7 +53,7 @@ func ReadCSVCountries() (map[string][]structs.CountryInfo, error) {
 	}
 	return countries, nil
 }
-func UnwarpMap(countries *map[string][]structs.CountryInfo) []structs.CountryInfo {
+func UnwrapMap(countries *map[string][]structs.CountryInfo) []structs.CountryInfo {
 	output := make([]structs.CountryInfo, 0)
 	for _, country := range *countries {
 		for _, record := range country {
