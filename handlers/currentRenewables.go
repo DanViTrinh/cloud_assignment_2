@@ -87,25 +87,24 @@ func searchForBorderingCountriesAPI(countryISOCode string, w http.ResponseWriter
 }
 
 func borderingCountriesInfoCSV(countryISOCode string, year int, w http.ResponseWriter) []structs.CountryInfo {
-	var countryInfoFromCSV []structs.CountryInfo
 	countriesCSV, err := utils.ReadCSVCountries()
 	if err != nil {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		log.Println("Error when reading CSV file")
 		return nil
 	}
+	var countryInfoFromCSV []structs.CountryInfo
 	neighbourInfoFromAPI := searchForBorderingCountriesAPI(countryISOCode, w)
 	for _, country := range neighbourInfoFromAPI {
 		for _, countries := range countriesCSV {
 			for _, info := range countries {
 				if country.Name.Name == info.Name && year == info.Year {
-					infoOfCountry := structs.CountryInfo{
+					countryInfoFromCSV = append(countryInfoFromCSV, structs.CountryInfo{
 						Name:      info.Name,
 						Code:      info.Code,
 						Year:      info.Year,
 						Renewable: info.Renewable,
-					}
-					countryInfoFromCSV = append(countryInfoFromCSV, infoOfCountry)
+					})
 				}
 			}
 		}
@@ -137,10 +136,7 @@ func searchForNeighbourCountriesCSV(year int, countryCode string, w http.Respons
 func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request) {
 	pathParts := strings.Split(r.URL.Path, "/")
 	if len(pathParts) != 6 {
-		http.Error(w, "Invalid formatting. Format must be: "+
-			"energy/v1/renewables/current/{name or code of country}\n"+
-			"You can also add ?neighbours=true after the name/code to see stats"+
-			" of the neighbouring countries", http.StatusBadRequest)
+		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 		log.Println("Format error, invalid length of request")
 		return
 	}
@@ -164,10 +160,6 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request) {
 		countryInfo = SearchForAllCountries(2021, userSearchCountryCode, w)
 	} else if booleanVariable == true {
 		countryInfo = searchForNeighbourCountriesCSV(2021, userSearchCountryCode, w)
-	} else if userSearchCountryCode == "" && booleanVariable == true {
-		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
-		log.Println("Formatting error, cannot search for neighbour with no country specified")
-		return
 	}
 	w.Header().Add("content-type", "application/json")
 	err := json.NewEncoder(w).Encode(countryInfo)
