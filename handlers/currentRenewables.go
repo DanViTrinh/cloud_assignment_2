@@ -91,7 +91,30 @@ func searchForBorderingCountriesAPI(countryISOCode string) []structs.BorderCount
 	return borderingCountries
 }
 
-func borderingCountriesInfoCSV(countryISOCode string, year int) {
+func borderingCountriesInfoCSV(countryISOCode string, year int) []structs.CountryInfo {
+	var countryInfoFromCSV []structs.CountryInfo
+	countriesCSV, err := utils.ReadCSVCountries()
+	if err != nil {
+		log.Printf("error of some sort")
+		return nil
+	}
+	neighbourInfoFromAPI := searchForBorderingCountriesAPI(countryISOCode)
+	for _, country := range neighbourInfoFromAPI {
+		for _, countries := range countriesCSV {
+			for _, info := range countries {
+				if country.Name.Name == info.Name && year == info.Year {
+					infoOfCountry := structs.CountryInfo{
+						Name:      info.Name,
+						Code:      info.Code,
+						Year:      info.Year,
+						Renewable: info.Renewable,
+					}
+					countryInfoFromCSV = append(countryInfoFromCSV, infoOfCountry)
+				}
+			}
+		}
+	}
+	return countryInfoFromCSV
 }
 
 func searchForNeighbourCountriesCSV(year int, countryCode string) []structs.CountryInfo {
@@ -104,6 +127,7 @@ func searchForNeighbourCountriesCSV(year int, countryCode string) []structs.Coun
 	for _, countries := range countries {
 		for _, info := range countries {
 			if info.Code == countryCode {
+				countryInfoFromCSV = borderingCountriesInfoCSV(countryCode, year)
 			}
 		}
 	}
