@@ -69,7 +69,26 @@ func searchForCountryInAPI(countryISOCode string) []structs.BorderCountry {
 	return countryInfoFromAPI
 }
 
-func searchForBorderingCountriesAPI(countryISOCode string) {
+func searchForBorderingCountriesAPI(countryISOCode string) []structs.BorderCountry {
+	countriesInfoFromAPI := searchForCountryInAPI(countryISOCode)
+	var borderingCountries []structs.BorderCountry
+	var neighbourInfo []structs.BorderCountry
+	for _, country := range countriesInfoFromAPI {
+		for _, neighbour := range country.Borders {
+			urlCountry := REST_COUNTRIES_PATH_ALPHA + neighbour
+			get, err := http.Get(urlCountry)
+			if err != nil {
+				log.Println("Error when calling the restcountries api")
+				return nil
+			}
+			if err := json.NewDecoder(get.Body).Decode(&neighbourInfo); err != nil {
+				log.Println("Error when decoding country info into country BorderCountry struct")
+				return nil
+			}
+			borderingCountries = append(borderingCountries, neighbourInfo...)
+		}
+	}
+	return borderingCountries
 }
 
 func borderingCountriesInfoCSV(countryISOCode string, year int) {
