@@ -17,6 +17,12 @@ type CountryInfo struct {
 	Renewable float64
 }
 
+type CountryInfoAverage struct {
+	Name      string  `json: "name"`
+	Code      string  `json: "isoCode"`
+	Renewable float64 `json: "percentage"`
+}
+
 type BorderCountry struct {
 	Name    Name     `json:"name"`
 	Borders []string `json:"borders"`
