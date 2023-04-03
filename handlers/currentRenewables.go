@@ -22,10 +22,11 @@ func CurrentRenewablesHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func SearchForAllCountries(year int, countryCode string) []structs.CountryInfo {
+func SearchForAllCountries(year int, countryCode string, w http.ResponseWriter) []structs.CountryInfo {
 	countriesCSV, err := utils.ReadCSVCountries()
 	if err != nil {
-		log.Printf("error of some sort")
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		log.Println("Error when reading CSV file")
 		return nil
 	}
 	var countryInfoFromCSV []structs.CountryInfo
@@ -40,7 +41,7 @@ func SearchForAllCountries(year int, countryCode string) []structs.CountryInfo {
 				}
 				countryInfoFromCSV = append(countryInfoFromCSV, info)
 			}
-			if info.Year == year && info.Code == strings.ToUpper(countryCode) {
+			if info.Year == year && info.Code == countryCode {
 				info := structs.CountryInfo{
 					Name:      info.Name,
 					Code:      info.Code,
@@ -54,23 +55,25 @@ func SearchForAllCountries(year int, countryCode string) []structs.CountryInfo {
 	return countryInfoFromCSV
 }
 
-func searchForCountryInAPI(countryISOCode string) []structs.BorderCountry {
-	urlCountry := REST_COUNTRIES_PATH_ALPHA + strings.ToUpper(countryISOCode)
+func searchForCountryInAPI(countryISOCode string, w http.ResponseWriter) []structs.BorderCountry {
+	urlCountry := REST_COUNTRIES_PATH_ALPHA + countryISOCode
 	var countryInfoFromAPI []structs.BorderCountry
 	get, err := http.Get(urlCountry)
 	if err != nil {
+		http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
 		log.Println("Error when calling the restcountries api")
 		return nil
 	}
 	if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err != nil {
-		log.Println("Error when decoding country info into country BorderCountry struct")
+		http.Error(w, http.StatusText(http.StatusUnprocessableEntity), http.StatusUnprocessableEntity)
+		log.Println("Error when decoding country info into BorderCountry struct")
 		return nil
 	}
 	return countryInfoFromAPI
 }
 
-func searchForBorderingCountriesAPI(countryISOCode string) []structs.BorderCountry {
-	countriesInfoFromAPI := searchForCountryInAPI(countryISOCode)
+func searchForBorderingCountriesAPI(countryISOCode string, w http.ResponseWriter) []structs.BorderCountry {
+	countriesInfoFromAPI := searchForCountryInAPI(countryISOCode, w)
 	var borderingCountries []structs.BorderCountry
 	var neighbourInfo []structs.BorderCountry
 	for _, country := range countriesInfoFromAPI {
@@ -78,11 +81,13 @@ func searchForBorderingCountriesAPI(countryISOCode string) []structs.BorderCount
 			urlCountry := REST_COUNTRIES_PATH_ALPHA + neighbour
 			get, err := http.Get(urlCountry)
 			if err != nil {
+				http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
 				log.Println("Error when calling the restcountries api")
 				return nil
 			}
 			if err := json.NewDecoder(get.Body).Decode(&neighbourInfo); err != nil {
-				log.Println("Error when decoding country info into country BorderCountry struct")
+				http.Error(w, http.StatusText(http.StatusUnprocessableEntity), http.StatusUnprocessableEntity)
+				log.Println("Error when decoding country info into BorderCountry struct")
 				return nil
 			}
 			borderingCountries = append(borderingCountries, neighbourInfo...)
@@ -91,14 +96,15 @@ func searchForBorderingCountriesAPI(countryISOCode string) []structs.BorderCount
 	return borderingCountries
 }
 
-func borderingCountriesInfoCSV(countryISOCode string, year int) []structs.CountryInfo {
+func borderingCountriesInfoCSV(countryISOCode string, year int, w http.ResponseWriter) []structs.CountryInfo {
 	var countryInfoFromCSV []structs.CountryInfo
 	countriesCSV, err := utils.ReadCSVCountries()
 	if err != nil {
-		log.Printf("error of some sort")
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		log.Println("Error when reading CSV file")
 		return nil
 	}
-	neighbourInfoFromAPI := searchForBorderingCountriesAPI(countryISOCode)
+	neighbourInfoFromAPI := searchForBorderingCountriesAPI(countryISOCode, w)
 	for _, country := range neighbourInfoFromAPI {
 		for _, countries := range countriesCSV {
 			for _, info := range countries {
@@ -117,17 +123,18 @@ func borderingCountriesInfoCSV(countryISOCode string, year int) []structs.Countr
 	return countryInfoFromCSV
 }
 
-func searchForNeighbourCountriesCSV(year int, countryCode string) []structs.CountryInfo {
+func searchForNeighbourCountriesCSV(year int, countryCode string, w http.ResponseWriter) []structs.CountryInfo {
 	countries, err := utils.ReadCSVCountries()
 	if err != nil {
-		log.Printf("error of some sort")
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		log.Printf("Error when reading CSV file")
 		return nil
 	}
 	var countryInfoFromCSV []structs.CountryInfo
 	for _, countries := range countries {
 		for _, info := range countries {
 			if info.Code == countryCode {
-				countryInfoFromCSV = borderingCountriesInfoCSV(countryCode, year)
+				countryInfoFromCSV = borderingCountriesInfoCSV(countryCode, year, w)
 			}
 		}
 	}
@@ -137,7 +144,8 @@ func searchForNeighbourCountriesCSV(year int, countryCode string) []structs.Coun
 func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request) {
 	pathParts := strings.Split(r.URL.Path, "/")
 	if len(pathParts) < 5 {
-		log.Printf("length error")
+		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+		log.Println("Format error, invalid length of request")
 		return
 	}
 	var countryInfo []structs.CountryInfo
@@ -148,25 +156,28 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request) {
 		var err error
 		booleanVariable, err = strconv.ParseBool(neighbourBoolVariable)
 		if err != nil {
-			http.Error(w, "Invalid boolean parameter"+"\n"+"Error code is: "+
-				strconv.Itoa(http.StatusBadRequest), http.StatusBadRequest)
+			http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 			log.Println("Error when trying to convert string to bool")
 			return
 		}
 	}
-	userSearchCountryCode := url.QueryEscape(pathParts[5])
+	userSearchCountryCode := strings.ToUpper(url.QueryEscape(pathParts[5]))
 	if userSearchCountryCode == "" && booleanVariable == false {
-		countryInfo = SearchForAllCountries(2021, "")
+		countryInfo = SearchForAllCountries(2021, "", w)
 	} else if userSearchCountryCode == "" && booleanVariable == true {
-		log.Printf("error of some sort")
+		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+		log.Println("Formatting error, cannot search for neighbour with no country specified")
+		return
 	} else if userSearchCountryCode != "" && booleanVariable == false {
-		countryInfo = SearchForAllCountries(2021, userSearchCountryCode)
+		countryInfo = SearchForAllCountries(2021, userSearchCountryCode, w)
 	} else if booleanVariable == true {
-		countryInfo = searchForNeighbourCountriesCSV(2021, userSearchCountryCode)
+		countryInfo = searchForNeighbourCountriesCSV(2021, userSearchCountryCode, w)
 	}
 	w.Header().Add("content-type", "application/json")
 	err := json.NewEncoder(w).Encode(countryInfo)
 	if err != nil {
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		log.Println("Error when trying to encode countryInfo")
 		return
 	}
 }
