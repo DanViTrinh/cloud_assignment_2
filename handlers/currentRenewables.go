@@ -40,8 +40,7 @@ func SearchForAllCountries(year int, countryCode string, w http.ResponseWriter) 
 					Renewable: info.Renewable,
 				}
 				countryInfoFromCSV = append(countryInfoFromCSV, info)
-			}
-			if info.Year == year && info.Code == countryCode {
+			} else if info.Year == year && info.Code == countryCode {
 				info := structs.CountryInfo{
 					Name:      info.Name,
 					Code:      info.Code,
@@ -137,6 +136,9 @@ func searchForNeighbourCountriesCSV(year int, countryCode string, w http.Respons
 				countryInfoFromCSV = borderingCountriesInfoCSV(countryCode, year, w)
 			}
 		}
+	}
+	if len(countryInfoFromCSV) == 0 {
+		return []structs.CountryInfo{}
 	}
 	return countryInfoFromCSV
 }
