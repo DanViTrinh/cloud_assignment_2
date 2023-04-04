@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 )
@@ -154,7 +153,7 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	userSearchCountry := url.QueryEscape(pathParts[5])
+	userSearchCountry := pathParts[5]
 	if userSearchCountry == "" && boolVariable == false {
 		countryInfo = SearchForAllCountriesCSV(2021, "", w)
 	} else if userSearchCountry != "" && boolVariable == false {
