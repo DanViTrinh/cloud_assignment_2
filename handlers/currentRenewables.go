@@ -31,7 +31,7 @@ func SearchForAllCountriesCSV(year int, country string, w http.ResponseWriter) [
 	var countryInfoFromCSV []structs.CountryInfo
 	for _, countries := range countriesCSV {
 		for _, info := range countries {
-			if info.Year == year && (country == "" || info.Code == strings.ToUpper(country) ||
+			if info.Year == year && (country == "" || strings.EqualFold(info.Code, country) ||
 				strings.EqualFold(info.Name, country)) {
 				countryInfoFromCSV = append(countryInfoFromCSV, structs.CountryInfo{
 					Name:      info.Name,
@@ -47,8 +47,16 @@ func SearchForAllCountriesCSV(year int, country string, w http.ResponseWriter) [
 
 func searchForCountryAPI(country string, w http.ResponseWriter) []structs.BorderCountry {
 	urlCountryAlpha := REST_COUNTRIES_PATH_ALPHA + country
+	urlCountryName := REST_COUNTRIES_PATH_NAME + country
 	var countryInfoFromAPI []structs.BorderCountry
+
 	get, err := http.Get(urlCountryAlpha)
+	if err == nil && get.StatusCode == http.StatusOK {
+		if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err == nil {
+			return countryInfoFromAPI
+		}
+	}
+	get, err = http.Get(urlCountryName)
 	if err != nil {
 		http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
 		log.Println("Error when calling the restcountries api")
@@ -98,7 +106,7 @@ func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter) 
 	for _, country := range neighbourInfoFromAPI {
 		for _, countries := range countriesCSV {
 			for _, info := range countries {
-				if country.Name.Name == info.Name && year == info.Year {
+				if strings.EqualFold(country.Name.Name, info.Name) && year == info.Year {
 					countryInfoFromCSV = append(countryInfoFromCSV, structs.CountryInfo{
 						Name:      info.Name,
 						Code:      info.Code,
@@ -122,7 +130,7 @@ func searchForNeighbourCountriesCSV(year int, country string, w http.ResponseWri
 	var countryInfoFromCSV []structs.CountryInfo
 	for _, countries := range countries {
 		for _, info := range countries {
-			if info.Code == country {
+			if strings.EqualFold(info.Code, country) || strings.EqualFold(info.Name, country) {
 				countryInfoFromCSV = borderingCountriesInfoCSV(country, year, w)
 			}
 		}
