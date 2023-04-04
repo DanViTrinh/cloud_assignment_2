@@ -52,6 +52,13 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 	if !checkWebhookStorage(w, storage) {
 		return
 	}
+
+	// TODO: REMOVE only for testing purposes
+	storage.Add(utils.Webhook{
+		Url:     "test",
+		Country: "sweden",
+		Calls:   5,
+	})
 }
 
 // Delete a webhook with id of webhook
