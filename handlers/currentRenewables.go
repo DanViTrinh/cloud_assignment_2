@@ -133,6 +133,19 @@ func searchForNeighbourCountriesCSV(year int, country string, w http.ResponseWri
 	return countryInfoFromCSV
 }
 
+func getBoolQueryParam(r *http.Request, paramName string) (bool, error) {
+	queryValues := r.URL.Query()
+	neighbourBoolVariable := queryValues.Get(paramName)
+	if neighbourBoolVariable == "" {
+		return false, nil
+	}
+	boolVariable, err := strconv.ParseBool(neighbourBoolVariable)
+	if err != nil {
+		return false, err
+	}
+	return boolVariable, nil
+}
+
 func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request) {
 	pathParts := strings.Split(r.URL.Path, "/")
 	if len(pathParts) != 6 {
@@ -141,17 +154,11 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var countryInfo []structs.CountryInfo
-	queryValues := r.URL.Query()
-	neighbourBoolVariable := queryValues.Get("neighbours")
-	boolVariable := false
-	if neighbourBoolVariable != "" {
-		var err error
-		boolVariable, err = strconv.ParseBool(neighbourBoolVariable)
-		if err != nil {
-			http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
-			log.Println("Error when trying to convert string to bool")
-			return
-		}
+	boolVariable, err := getBoolQueryParam(r, "neighbours")
+	if err != nil {
+		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+		log.Println("Error when trying to convert string to bool")
+		return
 	}
 	userSearchCountry := pathParts[5]
 	if userSearchCountry == "" && boolVariable == false {
@@ -162,7 +169,7 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request) {
 		countryInfo = searchForNeighbourCountriesCSV(2021, userSearchCountry, w)
 	}
 	w.Header().Add("content-type", "application/json")
-	err := json.NewEncoder(w).Encode(countryInfo)
+	err = json.NewEncoder(w).Encode(countryInfo)
 	if err != nil {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		log.Println("Error when trying to encode countryInfo")
