@@ -45,6 +45,9 @@ func SearchForAllCountriesCSV(year int, country string, w http.ResponseWriter) [
 			})
 		}
 	}
+	if len(countryInfoFromCSV) == 0 {
+		return []structs.CountryInfo{}
+	}
 	return countryInfoFromCSV
 }
 
@@ -77,8 +80,8 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter) []str
 	countriesInfoFromAPI := searchForCountryAPI(country, w)
 	var borderingCountries []structs.BorderCountry
 	var neighbourInfo []structs.BorderCountry
-	for _, country := range countriesInfoFromAPI {
-		for _, neighbour := range country.Borders {
+	for _, countries := range countriesInfoFromAPI {
+		for _, neighbour := range countries.Borders {
 			urlCountry := REST_COUNTRIES_PATH_ALPHA + neighbour
 			get, err := http.Get(urlCountry)
 			if err != nil {
@@ -100,9 +103,9 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter) []str
 func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter) []structs.CountryInfo {
 	var countryInfoFromCSV []structs.CountryInfo
 	neighbourInfoFromAPI := searchForBorderingCountriesAPI(country, w)
-	for _, country := range neighbourInfoFromAPI {
+	for _, countries := range neighbourInfoFromAPI {
 		for _, info := range unwrapCSVData(w) {
-			if strings.EqualFold(country.Name.Name, info.Name) && year == info.Year {
+			if strings.EqualFold(countries.Name.Name, info.Name) && year == info.Year {
 				countryInfoFromCSV = append(countryInfoFromCSV, structs.CountryInfo{
 					Name:      info.Name,
 					Code:      info.Code,
@@ -112,22 +115,17 @@ func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter) 
 			}
 		}
 	}
+	if len(countryInfoFromCSV) == 0 {
+		return []structs.CountryInfo{}
+	}
 	return countryInfoFromCSV
 }
 
 func searchForNeighbourCountriesCSV(year int, country string, w http.ResponseWriter) []structs.CountryInfo {
-	countries, err := utils.ReadCSVCountries()
-	if err != nil {
-		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-		log.Printf("Error when reading CSV file")
-		return nil
-	}
 	var countryInfoFromCSV []structs.CountryInfo
-	for _, countries := range countries {
-		for _, info := range countries {
-			if strings.EqualFold(info.Code, country) || strings.EqualFold(info.Name, country) {
-				countryInfoFromCSV = borderingCountriesInfoCSV(country, year, w)
-			}
+	for _, info := range unwrapCSVData(w) {
+		if strings.EqualFold(info.Code, country) || strings.EqualFold(info.Name, country) {
+			countryInfoFromCSV = borderingCountriesInfoCSV(country, year, w)
 		}
 	}
 	if len(countryInfoFromCSV) == 0 {
