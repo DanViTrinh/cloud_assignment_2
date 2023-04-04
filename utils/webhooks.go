@@ -4,11 +4,15 @@ import (
 	"assignment2/constants"
 	"context"
 	"fmt"
+	"log"
 
 	"cloud.google.com/go/firestore"
 	firebase "firebase.google.com/go"
 	"google.golang.org/api/option"
 )
+
+// TODO: move consts out
+const collectionName = "webhooks"
 
 // Unified way of accessing webhooks
 type WebhooksStorage interface {
@@ -33,11 +37,20 @@ type firestoreStorage struct {
 	ctx             context.Context
 }
 
-// TODO: Fill body for functions
 
-func (connection *firestoreStorage) Add(Webhook Webhook) (string, error) {
-	return "", nil
+// Adds a webhook to firestoreStorage, returns the id if successful. 
+// Empty string and error if the operation was not successful.
+func (storage *firestoreStorage) Add(webhook Webhook) (string, error) {
+	// omits the write time
+	id, _, err := storage.fireStoreClient.Collection(collectionName).
+		Add(storage.ctx, webhook)
+	if err != nil {
+		return "" ,err;
+	}
+	return id.ID, nil;
 }
+
+// TODO: Fill body for functions
 
 func (connection *firestoreStorage) Get(id string) (Webhook, error) {
 	return Webhook{}, nil
