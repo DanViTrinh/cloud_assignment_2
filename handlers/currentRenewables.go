@@ -21,25 +21,28 @@ func CurrentRenewablesHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func SearchForAllCountriesCSV(year int, country string, w http.ResponseWriter) []structs.CountryInfo {
+func unwrapCSVData(w http.ResponseWriter) []structs.CountryInfo {
 	countriesCSV, err := utils.ReadCSVCountries()
 	if err != nil {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		log.Println("Error when reading CSV file")
 		return nil
 	}
+	unwrap := utils.UnwrapMap(&countriesCSV)
+	return unwrap
+}
+
+func SearchForAllCountriesCSV(year int, country string, w http.ResponseWriter) []structs.CountryInfo {
 	var countryInfoFromCSV []structs.CountryInfo
-	for _, countries := range countriesCSV {
-		for _, info := range countries {
-			if info.Year == year && (country == "" || strings.EqualFold(info.Code, country) ||
-				strings.EqualFold(info.Name, country)) {
-				countryInfoFromCSV = append(countryInfoFromCSV, structs.CountryInfo{
-					Name:      info.Name,
-					Code:      info.Code,
-					Year:      info.Year,
-					Renewable: info.Renewable,
-				})
-			}
+	for _, info := range unwrapCSVData(w) {
+		if info.Year == year && (country == "" || strings.EqualFold(info.Code, country) ||
+			strings.EqualFold(info.Name, country)) {
+			countryInfoFromCSV = append(countryInfoFromCSV, structs.CountryInfo{
+				Name:      info.Name,
+				Code:      info.Code,
+				Year:      info.Year,
+				Renewable: info.Renewable,
+			})
 		}
 	}
 	return countryInfoFromCSV
@@ -95,25 +98,17 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter) []str
 }
 
 func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter) []structs.CountryInfo {
-	countriesCSV, err := utils.ReadCSVCountries()
-	if err != nil {
-		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-		log.Println("Error when reading CSV file")
-		return nil
-	}
 	var countryInfoFromCSV []structs.CountryInfo
 	neighbourInfoFromAPI := searchForBorderingCountriesAPI(country, w)
 	for _, country := range neighbourInfoFromAPI {
-		for _, countries := range countriesCSV {
-			for _, info := range countries {
-				if strings.EqualFold(country.Name.Name, info.Name) && year == info.Year {
-					countryInfoFromCSV = append(countryInfoFromCSV, structs.CountryInfo{
-						Name:      info.Name,
-						Code:      info.Code,
-						Year:      info.Year,
-						Renewable: info.Renewable,
-					})
-				}
+		for _, info := range unwrapCSVData(w) {
+			if strings.EqualFold(country.Name.Name, info.Name) && year == info.Year {
+				countryInfoFromCSV = append(countryInfoFromCSV, structs.CountryInfo{
+					Name:      info.Name,
+					Code:      info.Code,
+					Year:      info.Year,
+					Renewable: info.Renewable,
+				})
 			}
 		}
 	}
