@@ -49,6 +49,9 @@ func NotificationHandler(storage utils.WebhooksStorage) func(http.ResponseWriter
 func registerWebhook(w http.ResponseWriter, r *http.Request,
 	storage utils.WebhooksStorage) {
 
+	if !checkWebhookStorage(w, storage) {
+		return
+	}
 }
 
 // Delete a webhook with id of webhook
@@ -62,6 +65,10 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 //	to be decided
 func deleteWebhook(w http.ResponseWriter, r *http.Request,
 	storage utils.WebhooksStorage) {
+
+	if !checkWebhookStorage(w, storage) {
+		return
+	}
 
 }
 
@@ -103,6 +110,10 @@ func deleteWebhook(w http.ResponseWriter, r *http.Request,
 // ]
 func viewRegisteredWebhooks(w http.ResponseWriter, r *http.Request,
 	storage utils.WebhooksStorage) {
+
+	if !checkWebhookStorage(w, storage) {
+		return
+	}
 
 }
 
