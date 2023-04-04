@@ -35,11 +35,17 @@ type firestoreStorage struct {
 
 // TODO: Fill body for functions
 
-func (connection *firestoreStorage) Add(Webhook Webhook) (string, error)
+func (connection *firestoreStorage) Add(Webhook Webhook) (string, error) {
+	return "", nil
+}
 
-func (connection *firestoreStorage) Get(id string) (Webhook, error)
+func (connection *firestoreStorage) Get(id string) (Webhook, error) {
+	return Webhook{}, nil
+}
 
-func (connection *firestoreStorage) GetAll() ([]Webhook, error)
+func (connection *firestoreStorage) GetAll() ([]Webhook, error) {
+	return nil, nil
+}
 
 // Tries to make a new connection to the firestore with credential file and
 // returns WebhooksStorage pointer if successful.
