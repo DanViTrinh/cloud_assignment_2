@@ -105,3 +105,15 @@ func viewRegisteredWebhooks(w http.ResponseWriter, r *http.Request,
 	storage utils.WebhooksStorage) {
 
 }
+
+// Checks if webhook storage is available. If it is available return true.
+// If not log error and print to user.
+func checkWebhookStorage(w http.ResponseWriter, storage utils.WebhooksStorage) bool {
+	if storage != nil {
+		return true
+	}
+	// TODO: move message to consts
+	log.Println("Webhook storage not available")
+	http.Error(w, "Webhook storage not available", http.StatusInternalServerError)
+	return false
+}
