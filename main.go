@@ -21,8 +21,8 @@ func main() {
 	http.HandleFunc(handlers.CURRENT_ENDPOINT_PATH, handlers.CurrentRenewablesHandler)
 	http.HandleFunc(handlers.HISTORY_ENDPOINT_PATH, handlers.HistoryRenewablesHandler)
 
-	http.HandleFunc(handlers.NOTIFICATIONS_ENDPOINT_PATH, handlers.NotificationHandler)
-	http.HandleFunc(handlers.NOTIFICATIONS_ENDPOINT_PATH+"/", handlers.NotificationHandler)
+	http.HandleFunc(handlers.NOTIFICATIONS_ENDPOINT_PATH, handlers.NotificationHandler(nil))
+	http.HandleFunc(handlers.NOTIFICATIONS_ENDPOINT_PATH+"/", handlers.NotificationHandler(nil))
 
 	log.Println("Server starts on port " + port)
 	http.ListenAndServe(":"+port, nil)
