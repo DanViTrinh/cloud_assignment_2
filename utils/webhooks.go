@@ -10,6 +10,9 @@ import (
 	"google.golang.org/api/option"
 )
 
+// TODO: move consts out
+const collectionName = "webhooks"
+
 // Unified way of accessing webhooks
 type WebhooksStorage interface {
 	Add(webhook Webhook) (string, error)
@@ -21,10 +24,10 @@ type WebhooksStorage interface {
 
 // Represents a webhook
 type Webhook struct {
-	webHookId string `json:"webhook_id,omitempty"`
-	url       string `json:"url,omitempty"`
-	country   string `json:"country,omitempty"`
-	calls     int    `json:"calls,omitempty"`
+	// WebHookId string `json:"webhook_id,omitempty"`
+	Url       string `json:"url,omitempty"`
+	Country   string `json:"country,omitempty"`
+	Calls     int    `json:"calls,omitempty"`
 }
 
 // Represents a firestore storage connection
@@ -33,13 +36,27 @@ type firestoreStorage struct {
 	ctx             context.Context
 }
 
+// Adds a webhook to firestoreStorage, returns the id if successful.
+// Empty string and error if the operation was not successful.
+func (storage *firestoreStorage) Add(webhook Webhook) (string, error) {
+	// omits the write time
+	id, _, err := storage.fireStoreClient.Collection(collectionName).
+		Add(storage.ctx, webhook)
+	if err != nil {
+		return "", err
+	}
+	return id.ID, nil
+}
+
 // TODO: Fill body for functions
 
-func (connection *firestoreStorage) Add(Webhook Webhook) (string, error)
+func (connection *firestoreStorage) Get(id string) (Webhook, error) {
+	return Webhook{}, nil
+}
 
-func (connection *firestoreStorage) Get(id string) (Webhook, error)
-
-func (connection *firestoreStorage) GetAll() ([]Webhook, error)
+func (connection *firestoreStorage) GetAll() ([]Webhook, error) {
+	return nil, nil
+}
 
 // Tries to make a new connection to the firestore with credential file and
 // returns WebhooksStorage pointer if successful.
