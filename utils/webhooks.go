@@ -24,10 +24,10 @@ type WebhooksStorage interface {
 
 // Represents a webhook
 type Webhook struct {
-	webHookId string `json:"webhook_id,omitempty"`
-	url       string `json:"url,omitempty"`
-	country   string `json:"country,omitempty"`
-	calls     int    `json:"calls,omitempty"`
+	// WebHookId string `json:"webhook_id,omitempty"`
+	Url       string `json:"url,omitempty"`
+	Country   string `json:"country,omitempty"`
+	Calls     int    `json:"calls,omitempty"`
 }
 
 // Represents a firestore storage connection
