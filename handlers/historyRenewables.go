@@ -7,6 +7,7 @@ import (
 	"log"
 	"math"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -41,6 +42,12 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request) {
 	if i, err := strconv.Atoi(r.URL.Query().Get("end")); err == nil {
 		end = i
 	}
+	//Checks if user wants output sorted.
+	sortbyValue := false
+	if i, err := strconv.ParseBool(r.URL.Query().Get("sortByValue")); err == nil {
+		sortbyValue = i
+	}
+
 	//loads the datasett.
 	countiresData, err := utils.ReadCSVCountries()
 	if err != nil {
@@ -49,7 +56,7 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request) {
 			http.StatusInternalServerError)
 	}
 	//make array for output data
-	output := make([]interface{}, 0)
+	output := make([]structs.RRecord, 0)
 	//if a specific country is specified else give average for all countries
 	if countrystr != "" {
 		tmp := countiresData[countrystr]
@@ -64,6 +71,11 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request) {
 			output = append(output, v)
 		}
 	}
+	//sorts list if specified
+	log.Println(sortbyValue)
+	if sortbyValue {
+		sortByValue(&output)
+	}
 
 	w.Header().Set("content-type", "application/json")
 	enc := json.NewEncoder(w)
@@ -73,6 +85,11 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
+}
+
+func sortByValue(records *[]structs.RRecord) {
+	sort.Slice(*records, func(i, j int) bool { return (*records)[i].GetRenewable() < (*records)[j].GetRenewable() })
+	log.Println(records)
 }
 
 // GetRecordsBetweenDates takes an array of CountryInfo structs and returns a
