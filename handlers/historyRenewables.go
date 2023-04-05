@@ -4,7 +4,6 @@ import (
 	"assignment2/structs"
 	"assignment2/utils"
 	"encoding/json"
-	"fmt"
 	"log"
 	"math"
 	"net/http"
@@ -20,7 +19,7 @@ func HistoryRenewablesHandler(w http.ResponseWriter, r *http.Request) {
 	case http.MethodGet:
 		histHandlerGet(w, r)
 	default:
-		fmt.Println("No implementation for method " + r.Method)
+		log.Println("No implementation for method " + r.Method)
 		http.Error(w, http.StatusText(http.StatusNotImplemented),
 			http.StatusNotImplemented)
 	}
@@ -42,7 +41,6 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request) {
 	if i, err := strconv.Atoi(r.URL.Query().Get("end")); err == nil {
 		end = i
 	}
-	fmt.Println(begin)
 	//loads the datasett.
 	countiresData, err := utils.ReadCSVCountries()
 	if err != nil {
@@ -107,7 +105,6 @@ func CalculateAverageForEach(countries *map[string][]structs.CountryInfo, begin,
 			Renewable: CalculateAverageBetween(v, begin, end),
 		})
 	}
-	fmt.Println(output)
 	return output
 }
 
