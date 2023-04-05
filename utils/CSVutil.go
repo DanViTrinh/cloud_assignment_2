@@ -7,10 +7,16 @@ import (
 	"strconv"
 )
 
+const DEFAULT_CSV_PATH = "Data/renewable-share-energy.csv"
+
 // ReadCSVCountries function to read the csv file and returns a map between
 // country codes and a list of entries for energy
 func ReadCSVCountries() (map[string][]structs.CountryInfo, error) {
-	file, err := os.Open("Data/renewable-share-energy.csv")
+	return ReadCSVCountriesGeneric(DEFAULT_CSV_PATH)
+}
+
+func ReadCSVCountriesGeneric(path string) (map[string][]structs.CountryInfo, error) {
+	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
@@ -53,6 +59,7 @@ func ReadCSVCountries() (map[string][]structs.CountryInfo, error) {
 	}
 	return countries, nil
 }
+
 func UnwrapMap(countries *map[string][]structs.CountryInfo) []structs.CountryInfo {
 	output := make([]structs.CountryInfo, 0)
 	for _, country := range *countries {
