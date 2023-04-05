@@ -8,11 +8,19 @@ import (
 )
 
 const DEFAULT_CSV_PATH = "Data/renewable-share-energy.csv"
+const DEFAULT_CSV_PATH2 = "../Data/renewable-share-energy.csv"
 
 // ReadCSVCountries function to read the csv file and returns a map between
 // country codes and a list of entries for energy
 func ReadCSVCountries() (map[string][]structs.CountryInfo, error) {
-	return ReadCSVCountriesGeneric(DEFAULT_CSV_PATH)
+	//Test for paths to ensure reliability
+	var path string
+	if _, err := os.Stat(DEFAULT_CSV_PATH); err == nil {
+		path = DEFAULT_CSV_PATH
+	} else {
+		path = DEFAULT_CSV_PATH2
+	}
+	return ReadCSVCountriesGeneric(path)
 }
 
 func ReadCSVCountriesGeneric(path string) (map[string][]structs.CountryInfo, error) {
