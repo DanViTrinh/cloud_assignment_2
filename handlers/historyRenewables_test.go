@@ -2,6 +2,10 @@ package handlers
 
 import (
 	"assignment2/structs"
+	"assignment2/utils"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"sort"
 	"testing"
@@ -171,6 +175,58 @@ func TestCalculateAverageForEach(t *testing.T) {
 			sort.Slice(got, func(i, j int) bool { return got[i].Name < got[j].Name })
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("CalculateAverageForEach() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func Test_HistoryRenewablesHandlerForCountries(t *testing.T) {
+
+	countries, err := utils.ReadCSVCountriesGeneric("../Data/renewable-share-energy.csv")
+	if err != nil {
+		t.Fatal("Loading of data failed", err.Error())
+	}
+	sweden := countries["SWE"]
+	handler := HistoryRenewablesHandler
+
+	server := httptest.NewServer(http.HandlerFunc(handler))
+
+	defer server.Close()
+
+	tests := []struct {
+		name    string
+		request string
+		want    []structs.CountryInfo
+	}{{
+		name:    "All data for norway",
+		request: server.URL + HISTORY_ENDPOINT_PATH + "nor",
+		want:    countries["NOR"],
+	},
+		{
+			name:    "Sweden data 1980-1990",
+			request: server.URL + HISTORY_ENDPOINT_PATH + "swe?begin=1980&end=1990",
+			want:    GetRecordsBetweenDates(&sweden, 1980, 1990),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client := http.Client{}
+			resp, err := client.Get(tt.request)
+
+			if err != nil {
+				t.Fatal("Get request to URL failed:", err.Error())
+			}
+			output := make([]structs.CountryInfo, 0)
+			err = json.NewDecoder(resp.Body).Decode(&output)
+			if err != nil {
+				t.Fatal("Get request to URL failed:", err.Error())
+			}
+			//sort the arrays for equal check
+			sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Name < tt.want[j].Name })
+			sort.Slice(output, func(i, j int) bool { return output[i].Name < output[j].Name })
+			if !reflect.DeepEqual(tt.want, output) {
+				t.Errorf("historyendpoint = %v,\n want %v", output, tt.want)
 			}
 		})
 	}
