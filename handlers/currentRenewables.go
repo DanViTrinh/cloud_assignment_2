@@ -80,6 +80,12 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter) []str
 	var borderingCountries []structs.BorderCountry
 	var neighbourInfo []structs.BorderCountry
 	for _, countries := range countriesInfoFromAPI {
+		searchedCountry := structs.BorderCountry{
+			Name:    countries.Name,
+			Borders: countries.Borders,
+			Isocode: countries.Isocode,
+		}
+		borderingCountries = append(borderingCountries, searchedCountry)
 		for _, neighbour := range countries.Borders {
 			urlCountry := REST_COUNTRIES_PATH_ALPHA + neighbour
 			get, err := http.Get(urlCountry)
@@ -112,19 +118,6 @@ func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter) 
 					Renewable: info.Renewable,
 				})
 			}
-		}
-	}
-	if len(countryInfoFromCSV) == 0 {
-		return []structs.CountryInfo{}
-	}
-	return countryInfoFromCSV
-}
-
-func searchForNeighbourCountriesCSV(year int, country string, w http.ResponseWriter) []structs.CountryInfo {
-	var countryInfoFromCSV []structs.CountryInfo
-	for _, info := range unwrapCSVData(w) {
-		if strings.EqualFold(info.Code, country) || strings.EqualFold(info.Name, country) {
-			countryInfoFromCSV = borderingCountriesInfoCSV(country, year, w)
 		}
 	}
 	if len(countryInfoFromCSV) == 0 {
@@ -166,7 +159,7 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request) {
 	} else if userSearchCountry != "" && boolVariable == false {
 		countryInfo = SearchForAllCountriesCSV(2021, userSearchCountry, w)
 	} else if boolVariable == true {
-		countryInfo = searchForNeighbourCountriesCSV(2021, userSearchCountry, w)
+		countryInfo = borderingCountriesInfoCSV(userSearchCountry, 2021, w)
 	}
 	w.Header().Add("content-type", "application/json")
 	err = json.NewEncoder(w).Encode(countryInfo)
