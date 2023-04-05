@@ -18,6 +18,7 @@ type WebhooksStorage interface {
 	Add(webhook Webhook) (string, error)
 	Get(id string) (Webhook, error)
 	GetAll() ([]Webhook, error)
+	Close() error
 }
 
 // TODO: move structs out
@@ -25,9 +26,9 @@ type WebhooksStorage interface {
 // Represents a webhook
 type Webhook struct {
 	// WebHookId string `json:"webhook_id,omitempty"`
-	Url       string `json:"url,omitempty"`
-	Country   string `json:"country,omitempty"`
-	Calls     int    `json:"calls,omitempty"`
+	Url     string `json:"url,omitempty"`
+	Country string `json:"country,omitempty"`
+	Calls   int    `json:"calls,omitempty"`
 }
 
 // Represents a firestore storage connection
@@ -56,6 +57,12 @@ func (connection *firestoreStorage) Get(id string) (Webhook, error) {
 
 func (connection *firestoreStorage) GetAll() ([]Webhook, error) {
 	return nil, nil
+}
+
+// Closes the firestore client
+// Returns error if operation failed. 
+func (connection *firestoreStorage) Close() error {
+	return connection.fireStoreClient.Close()
 }
 
 // Tries to make a new connection to the firestore with credential file and
