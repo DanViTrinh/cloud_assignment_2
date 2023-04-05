@@ -80,6 +80,12 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter) []str
 	var borderingCountries []structs.BorderCountry
 	var neighbourInfo []structs.BorderCountry
 	for _, countries := range countriesInfoFromAPI {
+		searchedCountry := structs.BorderCountry{
+			Name:    countries.Name,
+			Borders: countries.Borders,
+			Isocode: countries.Isocode,
+		}
+		borderingCountries = append(borderingCountries, searchedCountry)
 		for _, neighbour := range countries.Borders {
 			urlCountry := REST_COUNTRIES_PATH_ALPHA + neighbour
 			get, err := http.Get(urlCountry)
