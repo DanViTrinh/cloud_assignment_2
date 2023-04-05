@@ -10,6 +10,10 @@ type Status struct {
 	Uptime          float64 `json:"uptime"`
 }
 
+type RRecord interface {
+	GetRenewable() float64
+}
+
 type CountryInfo struct {
 	Name      string
 	Code      string
@@ -17,10 +21,18 @@ type CountryInfo struct {
 	Renewable float64
 }
 
+func (c CountryInfo) GetRenewable() float64 {
+	return c.Renewable
+}
+
 type CountryInfoAverage struct {
-	Name      string  `json: "name"`
-	Code      string  `json: "isoCode"`
-	Renewable float64 `json: "percentage"`
+	Name      string  `json:"name"`
+	Code      string  `json:"isoCode"`
+	Renewable float64 `json:"percentage"`
+}
+
+func (c CountryInfoAverage) GetRenewable() float64 {
+	return c.Renewable
 }
 
 type BorderCountry struct {
