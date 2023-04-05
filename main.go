@@ -25,11 +25,18 @@ func main() {
 	// Initialises firestore database for webhooks
 	webhookStorage, err := utils.NewWebhooksStorage()
 
-	// Error is logged, but not printed to the user here
-	// error is printed to the user when the user tries to reach firestore
+	// Service shuts down if firestore fails.
 	if err != nil {
-		log.Println(err)
+		log.Fatal(err)
 	}
+
+	// close fire store client
+	defer func() {
+		err := webhookStorage.Close()
+		if err != nil {
+			log.Fatal("Failed to close firebase client", err)
+		}
+	}()
 
 	http.HandleFunc(handlers.NOTIFICATIONS_ENDPOINT_PATH,
 		handlers.NotificationHandler(webhookStorage))
