@@ -126,19 +126,6 @@ func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter) 
 	return countryInfoFromCSV
 }
 
-func searchForNeighbourCountriesCSV(year int, country string, w http.ResponseWriter) []structs.CountryInfo {
-	var countryInfoFromCSV []structs.CountryInfo
-	for _, info := range unwrapCSVData(w) {
-		if strings.EqualFold(info.Code, country) || strings.EqualFold(info.Name, country) {
-			countryInfoFromCSV = borderingCountriesInfoCSV(country, year, w)
-		}
-	}
-	if len(countryInfoFromCSV) == 0 {
-		return []structs.CountryInfo{}
-	}
-	return countryInfoFromCSV
-}
-
 func getBoolQueryParam(r *http.Request, paramName string) (bool, error) {
 	queryValues := r.URL.Query()
 	neighbourBoolVariable := queryValues.Get(paramName)
@@ -172,7 +159,7 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request) {
 	} else if userSearchCountry != "" && boolVariable == false {
 		countryInfo = SearchForAllCountriesCSV(2021, userSearchCountry, w)
 	} else if boolVariable == true {
-		countryInfo = searchForNeighbourCountriesCSV(2021, userSearchCountry, w)
+		countryInfo = borderingCountriesInfoCSV(userSearchCountry, 2021, w)
 	}
 	w.Header().Add("content-type", "application/json")
 	err = json.NewEncoder(w).Encode(countryInfo)
