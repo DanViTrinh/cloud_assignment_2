@@ -231,7 +231,62 @@ func Test_HistoryRenewablesHandlerForCountries(t *testing.T) {
 		})
 	}
 }
-func Test_HistoryRenewablesHandlerSortByValue(t *testing.T) {
+
+func TestHistoryRenewablesHandlerForAverage(t *testing.T) {
+	countries, err := utils.ReadCSVCountriesGeneric("../Data/renewable-share-energy.csv")
+
+	if err != nil {
+		t.Fatal("Loading of data failed", err.Error())
+	}
+	handler := HistoryRenewablesHandler
+	server := httptest.NewServer(http.HandlerFunc(handler))
+	defer server.Close()
+	tests := []struct {
+		name     string
+		request  string
+		autoSort bool // True if the data is allowed to be unordered. Required because deepEqual is order sensitive
+		want     []structs.CountryInfoAverage
+	}{{
+		name:     "Average data for all",
+		request:  server.URL + HISTORY_ENDPOINT_PATH,
+		autoSort: true,
+		want:     CalculateAverageForEach(&countries, BEGINING_DEFAULT, END_DEFAULT),
+	}, {
+		name:     "Sort by value test",
+		request:  server.URL + HISTORY_ENDPOINT_PATH + "?sortByValue=true",
+		autoSort: false,
+		want:     CalculateAverageForEach(&countries, BEGINING_DEFAULT, END_DEFAULT),
+	},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client := http.Client{}
+			resp, err := client.Get(tt.request)
+
+			if err != nil {
+				t.Fatal("Get request to URL failed:", err.Error())
+			}
+			output := make([]structs.CountryInfoAverage, 0)
+			err = json.NewDecoder(resp.Body).Decode(&output)
+			if err != nil {
+				t.Fatal("Get request to URL failed:", err.Error())
+			}
+			//sort the arrays for equal check
+			sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Renewable < tt.want[j].Renewable })
+			//if autoSort is enabled. sorts thje output
+			if tt.autoSort {
+				sort.Slice(output, func(i, j int) bool { return output[i].Renewable < output[j].Renewable })
+			}
+			if !reflect.DeepEqual(tt.want, output) {
+				t.Errorf("historyendpoint = %v,\n want %v", output, tt.want)
+			}
+		})
+	}
+
+}
+
+func Test_HistoryRenewablesHandlerSortByValueForCountry(t *testing.T) {
 	countries, err := utils.ReadCSVCountriesGeneric("../Data/renewable-share-energy.csv")
 	if err != nil {
 		t.Fatal("Loading of data failed", err.Error())
