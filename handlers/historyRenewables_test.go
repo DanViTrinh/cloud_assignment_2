@@ -231,3 +231,43 @@ func Test_HistoryRenewablesHandlerForCountries(t *testing.T) {
 		})
 	}
 }
+func Test_HistoryRenewablesHandlerSortByValue(t *testing.T) {
+	countries, err := utils.ReadCSVCountriesGeneric("../Data/renewable-share-energy.csv")
+	if err != nil {
+		t.Fatal("Loading of data failed", err.Error())
+	}
+	handler := HistoryRenewablesHandler
+	server := httptest.NewServer(http.HandlerFunc(handler))
+	defer server.Close()
+	tests := []struct {
+		name    string
+		request string
+		want    []structs.CountryInfo
+	}{{
+		name:    "All data for norway",
+		request: server.URL + HISTORY_ENDPOINT_PATH + "nor?sortByValue=true",
+		want:    countries["NOR"],
+	},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client := http.Client{}
+			resp, err := client.Get(tt.request)
+
+			if err != nil {
+				t.Fatal("Get request to URL failed:", err.Error())
+			}
+			output := make([]structs.CountryInfo, 0)
+			err = json.NewDecoder(resp.Body).Decode(&output)
+			if err != nil {
+				t.Fatal("Get request to URL failed:", err.Error())
+			}
+			//sort the arrays for equal check
+			sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Renewable < tt.want[j].Renewable })
+			if !reflect.DeepEqual(tt.want, output) {
+				t.Errorf("historyendpoint = %v,\n want %v", output, tt.want)
+			}
+		})
+	}
+}
