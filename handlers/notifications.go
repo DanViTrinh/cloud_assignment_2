@@ -2,6 +2,9 @@ package handlers
 
 import (
 	"assignment2/utils"
+	"encoding/json"
+	"fmt"
+	"io"
 	"log"
 	"net/http"
 )
@@ -30,30 +33,54 @@ func NotificationHandler(storage utils.WebhooksStorage) func(http.ResponseWriter
 }
 
 // Register a webhook only works on post requests.
-//
-// Request:
-// Method: POST
-// Path: /energy/v1/notifications/
-//
-//	{
-//	   "url": "https://localhost:8080/client/",
-//	   "country": "NOR",
-//	   "calls": 5
-//	}
-//
-// Response:
-//
-//	{
-//	    "webhook_id": "OIdksUDwveiwe"
-//	}
+// Registers a webhook from post body. The webhook id will then be displayed
+// to user.
 func registerWebhook(w http.ResponseWriter, r *http.Request,
 	storage utils.WebhooksStorage) {
-	// TODO: REMOVE only for testing purposes
-	// storage.Add(utils.Webhook{
-	// 	Url:     "test",
-	// 	Country: "sweden",
-	// 	Calls:   5,
-	// })
+
+	defer r.Body.Close()
+	body, err := io.ReadAll(r.Body)
+
+	if err != nil {
+		log.Println("An error occurred when registering webhook: ", err.Error())
+		http.Error(w, "Reading webhook failed", http.StatusInternalServerError)
+		return
+	}
+
+	var webhook utils.Webhook
+
+	err = json.Unmarshal(body, &webhook)
+
+	if err != nil {
+		log.Println("An error occurred when marshalling webhook: ", err.Error())
+		http.Error(w, "Invalid webhook body", http.StatusBadRequest)
+		return
+	}
+
+	// anonymous struct
+	idStruct := struct {
+		Id string `json:"webhook_id"`
+	}{}
+
+	idStruct.Id, err = storage.Add(webhook)
+
+	if err != nil {
+		log.Println("Failed to add webhook to storage: ", err.Error())
+		http.Error(w, "Failed to add webhook", http.StatusInternalServerError)
+		return
+	}
+
+	encodedWebhook, err3 := json.Marshal(idStruct)
+
+	if err3 != nil {
+		log.Println("Failed to marshal webhook id: ", err.Error())
+		http.Error(w, "Failed to display webhook", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("content-type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	fmt.Fprint(w, string(encodedWebhook))
 }
 
 // Delete a webhook with id of webhook
