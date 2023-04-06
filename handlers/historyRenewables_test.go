@@ -192,20 +192,35 @@ func Test_HistoryRenewablesHandlerForCountries(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(handler))
 
 	defer server.Close()
-
+	//Construction of all test cases
 	tests := []struct {
-		name    string
-		request string
-		want    []structs.CountryInfo
+		name     string
+		request  string
+		autoSort bool // True if the data is allowed to be unordered. Required because deepEqual is order sensitive
+		want     []structs.CountryInfo
 	}{{
-		name:    "All data for norway",
-		request: server.URL + HISTORY_ENDPOINT_PATH + "nor",
-		want:    countries["NOR"],
+		name:     "All data for norway",
+		request:  server.URL + HISTORY_ENDPOINT_PATH + "nor",
+		autoSort: true,
+		want:     countries["NOR"],
 	},
 		{
-			name:    "Sweden data 1980-1990",
-			request: server.URL + HISTORY_ENDPOINT_PATH + "swe?begin=1980&end=1990",
-			want:    GetRecordsBetweenDates(&sweden, 1980, 1990),
+			name:     "Sweden data 1980-1990",
+			request:  server.URL + HISTORY_ENDPOINT_PATH + "swe?begin=1980&end=1990",
+			autoSort: true,
+			want:     GetRecordsBetweenDates(&sweden, 1980, 1990),
+		},
+		{
+			name:     "All data for norway sortByValue",
+			request:  server.URL + HISTORY_ENDPOINT_PATH + "nor?sortByValue=true",
+			autoSort: false,
+			want:     countries["NOR"],
+		},
+		{
+			name:     "Sweden data 1980-1990 sortByValue",
+			request:  server.URL + HISTORY_ENDPOINT_PATH + "swe?begin=1980&end=1990&sortByValue=true",
+			autoSort: false,
+			want:     GetRecordsBetweenDates(&sweden, 1980, 1990),
 		},
 	}
 
@@ -223,8 +238,11 @@ func Test_HistoryRenewablesHandlerForCountries(t *testing.T) {
 				t.Fatal("Get request to URL failed:", err.Error())
 			}
 			//sort the arrays for equal check
-			sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Name < tt.want[j].Name })
-			sort.Slice(output, func(i, j int) bool { return output[i].Name < output[j].Name })
+			sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Renewable < tt.want[j].Renewable })
+			//sorts output if it is allowed to be unordered. need for deepEqual check
+			if tt.autoSort {
+				sort.Slice(output, func(i, j int) bool { return output[i].Renewable < output[j].Renewable })
+			}
 			if !reflect.DeepEqual(tt.want, output) {
 				t.Errorf("historyendpoint = %v,\n want %v", output, tt.want)
 			}
@@ -274,7 +292,7 @@ func TestHistoryRenewablesHandlerForAverage(t *testing.T) {
 			}
 			//sort the arrays for equal check
 			sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Renewable < tt.want[j].Renewable })
-			//if autoSort is enabled. sorts thje output
+			//if autoSort is enabled. sorts the output
 			if tt.autoSort {
 				sort.Slice(output, func(i, j int) bool { return output[i].Renewable < output[j].Renewable })
 			}
@@ -284,45 +302,4 @@ func TestHistoryRenewablesHandlerForAverage(t *testing.T) {
 		})
 	}
 
-}
-
-func Test_HistoryRenewablesHandlerSortByValueForCountry(t *testing.T) {
-	countries, err := utils.ReadCSVCountriesGeneric("../Data/renewable-share-energy.csv")
-	if err != nil {
-		t.Fatal("Loading of data failed", err.Error())
-	}
-	handler := HistoryRenewablesHandler
-	server := httptest.NewServer(http.HandlerFunc(handler))
-	defer server.Close()
-	tests := []struct {
-		name    string
-		request string
-		want    []structs.CountryInfo
-	}{{
-		name:    "All data for norway",
-		request: server.URL + HISTORY_ENDPOINT_PATH + "nor?sortByValue=true",
-		want:    countries["NOR"],
-	},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			client := http.Client{}
-			resp, err := client.Get(tt.request)
-
-			if err != nil {
-				t.Fatal("Get request to URL failed:", err.Error())
-			}
-			output := make([]structs.CountryInfo, 0)
-			err = json.NewDecoder(resp.Body).Decode(&output)
-			if err != nil {
-				t.Fatal("Get request to URL failed:", err.Error())
-			}
-			//sort the arrays for equal check
-			sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Renewable < tt.want[j].Renewable })
-			if !reflect.DeepEqual(tt.want, output) {
-				t.Errorf("historyendpoint = %v,\n want %v", output, tt.want)
-			}
-		})
-	}
 }
