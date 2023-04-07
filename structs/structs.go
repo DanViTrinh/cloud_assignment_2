@@ -44,3 +44,14 @@ type BorderCountry struct {
 type Name struct {
 	Name string `json:"common"`
 }
+
+// Represents how a webhook is stored.
+// webhook is registered on amount of calls in a certain country.
+// Field Calls represents how many times a country has to be called before the
+// webhook invokes.
+type StoredWebhook struct {
+	Url          string `json:"url"`     // url of the client that registered webhook
+	Country      string `json:"country"` // country webhook is registered at
+	Calls        int    `json:"calls"`   // amount of country calls before invocation
+	CurrentCalls int    `json:"-"`       // current amount of calls for country
+}
