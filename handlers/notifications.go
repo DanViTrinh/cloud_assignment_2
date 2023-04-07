@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"assignment2/structs"
 	"assignment2/utils"
 	"encoding/json"
 	"fmt"
@@ -47,7 +48,7 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 		return
 	}
 
-	var webhook utils.Webhook
+	var webhook structs.StoredWebhook
 
 	err = json.Unmarshal(body, &webhook)
 
@@ -135,5 +136,7 @@ func deleteWebhook(w http.ResponseWriter, r *http.Request,
 // ]
 func viewRegisteredWebhooks(w http.ResponseWriter, r *http.Request,
 	storage utils.WebhooksStorage) {
-
+	//TODO: REMOVE ONLY FOR TESTING
+	id := "0HwUQM0i1tXLneQdDPzJ"
+	storage.Get(id)
 }
