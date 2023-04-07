@@ -55,22 +55,29 @@ func searchForCountryAPI(country string, w http.ResponseWriter) []structs.Border
 	urlCountryName := REST_COUNTRIES_PATH_NAME + country
 	var countryInfoFromAPI []structs.BorderCountry
 
-	get, err := http.Get(urlCountryAlpha)
-	if err == nil && get.StatusCode == http.StatusOK {
-		if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err == nil {
-			return countryInfoFromAPI
+	for _, info := range unwrapCSVData(w) {
+		if strings.EqualFold(country, info.Name) || strings.EqualFold(country, info.Code) {
+			get, err := http.Get(urlCountryAlpha)
+			if err == nil && get.StatusCode == http.StatusOK {
+				if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err == nil {
+					return countryInfoFromAPI
+				}
+			}
+			get, err = http.Get(urlCountryName)
+			if err != nil {
+				http.Error(w, http.StatusText(http.StatusGatewayTimeout), http.StatusGatewayTimeout)
+				log.Println("Error when calling the restcountries api")
+				return nil
+			}
+			if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err != nil {
+				http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
+				log.Println("Error when decoding country info into BorderCountry struct")
+				return nil
+			}
+			if len(countryInfoFromAPI) == 0 {
+				return []structs.BorderCountry{}
+			}
 		}
-	}
-	get, err = http.Get(urlCountryName)
-	if err != nil {
-		http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
-		log.Println("Error when calling the restcountries api")
-		return nil
-	}
-	if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err != nil {
-		http.Error(w, http.StatusText(http.StatusUnprocessableEntity), http.StatusUnprocessableEntity)
-		log.Println("Error when decoding country info into BorderCountry struct")
-		return nil
 	}
 	return countryInfoFromAPI
 }
@@ -90,12 +97,12 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter) []str
 			urlCountry := REST_COUNTRIES_PATH_ALPHA + neighbour
 			get, err := http.Get(urlCountry)
 			if err != nil {
-				http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
+				http.Error(w, http.StatusText(http.StatusGatewayTimeout), http.StatusGatewayTimeout)
 				log.Println("Error when calling the restcountries api")
 				return nil
 			}
 			if err := json.NewDecoder(get.Body).Decode(&neighbourInfo); err != nil {
-				http.Error(w, http.StatusText(http.StatusUnprocessableEntity), http.StatusUnprocessableEntity)
+				http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
 				log.Println("Error when decoding country info into BorderCountry struct")
 				return nil
 			}
@@ -106,8 +113,8 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter) []str
 }
 
 func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter) []structs.CountryInfo {
-	var countryInfoFromCSV []structs.CountryInfo
 	neighbourInfoFromAPI := searchForBorderingCountriesAPI(country, w)
+	var countryInfoFromCSV []structs.CountryInfo
 	for _, countries := range neighbourInfoFromAPI {
 		for _, info := range unwrapCSVData(w) {
 			if strings.EqualFold(countries.Name.Name, info.Name) && year == info.Year {
