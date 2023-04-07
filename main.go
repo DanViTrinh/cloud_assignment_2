@@ -17,8 +17,13 @@ func main() {
 		log.Println("$PORT has not been set. Default is 8080.")
 		port = "8080"
 	}
+
+	getStatusEndpoint := func(url string) (*http.Response, error) {
+		return http.Get(url)
+	}
+
 	//The handlers used in this application
-	http.HandleFunc(handlers.STATUS_ENDPOINT_PATH, handlers.StatusHandler())
+	http.HandleFunc(handlers.STATUS_ENDPOINT_PATH, handlers.StatusHandler(getStatusEndpoint))
 	http.HandleFunc(handlers.CURRENT_ENDPOINT_PATH, handlers.CurrentRenewablesHandler)
 	http.HandleFunc(handlers.HISTORY_ENDPOINT_PATH, handlers.HistoryRenewablesHandler)
 

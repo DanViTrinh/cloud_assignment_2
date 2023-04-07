@@ -3,18 +3,23 @@ package handlers
 import (
 	"assignment2/structs"
 	"encoding/json"
+	"fmt"
+	"io/ioutil"
 	"log"
 	"net/http"
+	"strings"
 )
+
+type HttpGetFunc func(url string) (*http.Response, error)
 
 // StatusHandler
 //Handles different methods in status path. Only functionality for get
 //is implemented.
-func StatusHandler() func(http.ResponseWriter, *http.Request) {
+func StatusHandler(httpGet HttpGetFunc) func(http.ResponseWriter, *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
-			statusHandlerGet(w, r)
+			statusHandlerGet(httpGet, w)
 		default:
 			log.Println("No implementation for method " + r.Method)
 			http.Error(w, http.StatusText(http.StatusNotImplemented), http.StatusNotImplemented)
@@ -25,27 +30,59 @@ func StatusHandler() func(http.ResponseWriter, *http.Request) {
 
 //statusHandlerGet
 //Contains the functionality for status endpoint
-func statusHandlerGet(w http.ResponseWriter, r *http.Request) {
+func statusHandlerGet(httpGet HttpGetFunc, w http.ResponseWriter) {
 	w.Header().Set("content-type", "application/json")
 
 	var statusObj structs.Status
 
-	//Getting the response from countries API
-	respRestCountries, err := http.Get(REST_COUNTRIES_PATH)
-
+	respRestCountries, err := httpGet(REST_COUNTRIES_PATH)
 	if err != nil {
 		log.Println("Error when getting the response from REST countries API.")
 		statusObj.Countries_api = http.StatusServiceUnavailable
-	} else {
-		statusObj.Countries_api = respRestCountries.StatusCode
 	}
+	body, err := ioutil.ReadAll(respRestCountries.Body)
+	if err != nil {
 
-	version := "V1"
-	statusObj.Version = version
+	}
+	err = json.Unmarshal(body, &statusObj)
+	if err != nil {
 
-	//Gets the time since last service restart
-	upTime := GetTime()
-	statusObj.Uptime = upTime
+	}
+	//Actual service called
+	if strings.Compare(statusObj.Version, "") == 0 {
+		//Getting the response from countries API
+
+		fmt.Println(statusObj.Version)
+
+		statusObj.Countries_api = respRestCountries.StatusCode
+
+		respFireStore, err := httpGet("PATH_TO_FIRESTORE")
+
+		if err != nil {
+			log.Println("Error when getting the response from REST countries API.")
+			statusObj.Notification_db = http.StatusServiceUnavailable
+		} else {
+			statusObj.Notification_db = respFireStore.StatusCode
+		}
+
+		version := "V1"
+		statusObj.Version = version
+
+		//Gets the time since last service restart
+		upTime := GetTime()
+		statusObj.Uptime = upTime
+
+	} else {
+		//testing
+
+		//Getting the response from countries API
+		respRestCountries, err = httpGet(REST_COUNTRIES_PATH)
+
+		if err != nil {
+			log.Fatal("Error during testing when unmarshalling")
+			return
+		}
+	}
 
 	err = json.NewEncoder(w).Encode(statusObj)
 	if err != nil {
