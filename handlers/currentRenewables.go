@@ -146,6 +146,20 @@ func getBoolQueryParam(r *http.Request, paramName string) (bool, error) {
 	return boolVariable, nil
 }
 
+func findMax(w http.ResponseWriter) int {
+	info := unwrapCSVData(w)
+	if len(info) == 0 {
+		return 0
+	}
+	max := info[0].Year
+	for _, data := range info {
+		if data.Year > max {
+			max = data.Year
+		}
+	}
+	return max
+}
+
 func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request) {
 	pathParts := strings.Split(r.URL.Path, "/")
 	if len(pathParts) != 6 {
@@ -162,11 +176,11 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request) {
 	}
 	userSearchCountry := pathParts[5]
 	if userSearchCountry == "" && boolVariable == false {
-		countryInfo = SearchForAllCountriesCSV(2021, "", w)
+		countryInfo = SearchForAllCountriesCSV(findMax(w), "", w)
 	} else if userSearchCountry != "" && boolVariable == false {
-		countryInfo = SearchForAllCountriesCSV(2021, userSearchCountry, w)
+		countryInfo = SearchForAllCountriesCSV(findMax(w), userSearchCountry, w)
 	} else if boolVariable == true {
-		countryInfo = borderingCountriesInfoCSV(userSearchCountry, 2021, w)
+		countryInfo = borderingCountriesInfoCSV(userSearchCountry, findMax(w), w)
 	}
 	w.Header().Add("content-type", "application/json")
 	err = json.NewEncoder(w).Encode(countryInfo)
