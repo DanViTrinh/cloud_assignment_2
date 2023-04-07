@@ -55,3 +55,12 @@ type StoredWebhook struct {
 	Calls        int    `json:"calls"`   // amount of country calls before invocation
 	CurrentCalls int    `json:"-"`       // current amount of calls for country
 }
+
+// Same webhook as StoredWebhook except it omits the CurrentCalls field
+// and include the WebhookId field.
+type DisplayedWebhook struct {
+	WebHookId string `json:"webhook_id"`
+	Url       string `json:"url"`
+	Country   string `json:"country"`
+	Calls     int    `json:"calls"`
+}
