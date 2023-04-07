@@ -24,8 +24,6 @@ type WebhooksStorage interface {
 	Close() error
 }
 
-// TODO: move structs out
-
 // Represents a firestore storage connection
 type firestoreStorage struct {
 	fireStoreClient *firestore.Client
@@ -46,6 +44,10 @@ func (storage *firestoreStorage) Add(webhook structs.StoredWebhook) (string, err
 
 // TODO: Fill body for functions
 
+// Getting one single DisplayedWebhook struct.
+// id input is needed. The id is the webhook id, this id was displayed when the
+// webhook was created. Returns an empty struct and an error if no webhook was
+// found.
 func (connection *firestoreStorage) Get(id string) (structs.StoredWebhook, error) {
 
 	res := connection.fireStoreClient.Collection(collectionName).Doc(id)
@@ -114,4 +116,14 @@ func NewWebhooksStorage() (WebhooksStorage, error) {
 	}
 
 	return &storage, nil
+}
+
+// TODO: Discuss: why bother with struct when map is just is much more simple
+
+// returns a readable webhook from webhook map. A map is usually returned from
+// storages like firestore. This needs to be converted to a displayable struct.
+// Like the struct DisplayedWebhook.
+func getReadableWebhook(mapWebhook map[string]string) structs.DisplayedWebhook {
+	// TODO: fill in body
+	return structs.DisplayedWebhook{}
 }
