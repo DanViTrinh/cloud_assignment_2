@@ -4,6 +4,7 @@ import (
 	"assignment2/constants"
 	"assignment2/structs"
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
 
@@ -19,8 +20,8 @@ const collectionName = "webhooks"
 // Unified way of accessing webhooks
 type WebhookManager interface {
 	Add(webhook structs.StoredWebhook) (string, error)
-	Get(id string) (structs.StoredWebhook, error)
-	GetAll() ([]structs.StoredWebhook, error)
+	Get(id string) (structs.DisplayedWebhook, error)
+	GetAll() ([]structs.DisplayedWebhook, error)
 	Close() error
 }
 
@@ -44,27 +45,35 @@ func (webhooks *firestoreStorage) Add(webhook structs.StoredWebhook) (string, er
 
 // TODO: Fill body for functions
 
-// Getting one single DisplayedWebhook struct.
+// Getting one DisplayedWebhook struct
 // id input is needed. The id is the webhook id, this id was displayed when the
 // webhook was created. Returns an empty struct and an error if no webhook was
 // found.
-func (webhooks *firestoreStorage) Get(id string) (structs.StoredWebhook, error) {
+func (webhooks *firestoreStorage) Get(id string) (structs.DisplayedWebhook, error) {
 
 	res := webhooks.fireStoreClient.Collection(collectionName).Doc(id)
 
 	doc, err := res.Get(webhooks.ctx)
 
+	// TODO: wrap error
 	if err != nil {
-		return structs.StoredWebhook{}, err
+		return structs.DisplayedWebhook{}, err
 	}
 
 	m := doc.Data()
 
-	log.Println(m)
-	return structs.StoredWebhook{}, nil
+	var webhook structs.DisplayedWebhook
+
+	err = convertMapToStruct(m, &webhook)
+	if err != nil {
+		return structs.DisplayedWebhook{},
+			fmt.Errorf("failed to convert webhook map to struct: %v", err)
+	}
+
+	return webhook, nil
 }
 
-func (webhooks *firestoreStorage) GetAll() ([]structs.StoredWebhook, error) {
+func (webhooks *firestoreStorage) GetAll() ([]structs.DisplayedWebhook, error) {
 
 	iter := webhooks.fireStoreClient.Collection(collectionName).Documents(webhooks.ctx)
 
@@ -118,12 +127,21 @@ func NewWebhookManager() (WebhookManager, error) {
 	return &storage, nil
 }
 
-// TODO: Discuss: why bother with struct when map is just is much more simple
+// Converts map to struct, returns error if operation not successful.
+//
+// Example use:
+//
+//	 err = convertMapToStruct(aMap, &aStruct)
+//	 if err != nil {
+//		log.Println(err)
+//	 }
+func convertMapToStruct(m map[string]interface{}, s interface{}) error {
+	// map to json
+	jsonMap, err := json.Marshal(m)
 
-// returns a readable webhook from webhook map. A map is usually returned from
-// storages like firestore. This needs to be converted to a displayable struct.
-// Like the struct DisplayedWebhook.
-func getReadableWebhook(mapWebhook map[string]string) structs.DisplayedWebhook {
-	// TODO: fill in body
-	return structs.DisplayedWebhook{}
+	if err != nil {
+		return err
+	}
+	// json to struct
+	return json.Unmarshal(jsonMap, s)
 }
