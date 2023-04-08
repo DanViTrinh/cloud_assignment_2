@@ -14,6 +14,8 @@ import (
 	"testing"
 )
 
+//testCases
+//Calls the tests based on case number
 func testCases(cases int) (func(url string) (*http.Response, error), func() float64,
 	func() int, func() string) {
 	//Add different test cases here:
@@ -30,6 +32,8 @@ func testCases(cases int) (func(url string) (*http.Response, error), func() floa
 	}
 }
 
+//servers
+//Test cases for status codes that the servers can return
 func servers(cases int) func(url string) (*http.Response, error) {
 	countriesApiStatusCode := 0
 	notificationDbStatusCode := 0
@@ -40,32 +44,44 @@ func servers(cases int) func(url string) (*http.Response, error) {
 	}
 
 	return func(url string) (*http.Response, error) {
-		var resp *http.Response
-		var err error
 		buf := new(bytes.Buffer)
-		if strings.Compare(url, REST_COUNTRIES_PATH) == 0 {
-			err = binary.Write(buf, binary.LittleEndian, countriesApiStatusCode)
-			if err == nil {
-				log.Println("Error when writing to the byte buffer during testing.")
-				resp = nil
-				err = nil
-				return resp, err
-			}
-			resp = getResp(buf)
-		} else if strings.Compare(url, "PATH_TO_FIRESTORE") == 0 {
-			err := binary.Write(buf, binary.LittleEndian, notificationDbStatusCode)
-			if err == nil {
-				log.Println("Error when writing to the byte buffer during testing.")
-				resp = nil
-				err = nil
-				return resp, err
-			}
-			resp = getResp(buf)
-		}
-		return resp, nil
+		resp, err := compareUrl(buf, url, countriesApiStatusCode, notificationDbStatusCode)
+		return resp, err
 	}
 }
 
+//compareUrl
+//Compares url to find out which endpoint to send status code for
+func compareUrl(buf *bytes.Buffer, url string,
+	countriesApiStatusCode, notificationDbStatusCode int) (*http.Response, error) {
+	var resp *http.Response
+	var err error
+	if strings.Compare(url, REST_COUNTRIES_PATH) == 0 {
+		/*Converts the content of countriesApiStatusCode
+		to its binary representation*/
+		err = binary.Write(buf, binary.LittleEndian, countriesApiStatusCode)
+		if err == nil {
+			log.Println("Error when writing to the byte buffer during testing.")
+			resp = nil
+			err = nil
+			return resp, err
+		}
+	} else if strings.Compare(url, "PATH_TO_FIRESTORE") == 0 {
+		/*Converts the content of notificationDbStatusCode
+		to its binary representation*/
+		err = binary.Write(buf, binary.LittleEndian, notificationDbStatusCode)
+		if err == nil {
+			log.Println("Error when writing to the byte buffer during testing.")
+			resp = nil
+			err = nil
+			return resp, err
+		}
+	}
+	return getResp(buf), nil
+}
+
+//getResp
+//Returns a http response based on the content of the parameter
 func getResp(body io.Reader) *http.Response {
 	return &http.Response{
 		StatusCode: 200,
@@ -73,6 +89,8 @@ func getResp(body io.Reader) *http.Response {
 	}
 }
 
+//getTime
+//Test cases for upTime
 func getTime(cases int) func() float64 {
 	upTime := -1.0
 	if cases == 1 {
@@ -82,6 +100,9 @@ func getTime(cases int) func() float64 {
 		return upTime
 	}
 }
+
+//getNumberOfWebhooks
+//Test cases for number of webhooks
 func getNumberOfWebhooks(cases int) func() int {
 	numberOfWebhooks := -1
 	if cases == 1 {
@@ -91,6 +112,9 @@ func getNumberOfWebhooks(cases int) func() int {
 		return numberOfWebhooks
 	}
 }
+
+//getVersionNumber
+//Test cases for version numbers
 func getVersionNumber(cases int) func() string {
 	versionNumber := ""
 	if cases == 1 {
@@ -104,11 +128,9 @@ func getVersionNumber(cases int) func() string {
 //TestHttpGetStatus
 //Testing the Status service
 func TestHttpGetStatus(t *testing.T) {
-	// Define a mock implementation of http.Get() that returns test data
 	case1 := 1
 	mockHTTPGetServer, mockGetTime, getNumberOfWebhooks, getVersionNumber := testCases(case1)
 
-	// Call GetUserNames() with the mock http.Get() implementation
 	server := httptest.NewServer(http.HandlerFunc(StatusHandler(
 		mockHTTPGetServer, mockGetTime, getNumberOfWebhooks, getVersionNumber)))
 
@@ -122,7 +144,6 @@ func TestHttpGetStatus(t *testing.T) {
 		t.Fatal("Get request to URL failed:", err.Error())
 	}
 
-	// Decode array
 	status := structs.Status{}
 	err = json.NewDecoder(resp.Body).Decode(&status)
 
