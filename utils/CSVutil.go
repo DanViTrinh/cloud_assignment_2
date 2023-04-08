@@ -77,3 +77,14 @@ func UnwrapMap(countries *map[string][]structs.CountryInfo) []structs.CountryInf
 	}
 	return output
 }
+
+// UnwrapCSVData
+// Unwraps the data from the CSV file into a countryInfo struct.
+func UnwrapCSVData() ([]structs.CountryInfo, error) {
+	countriesCSV, err := ReadCSVCountries()
+	if err != nil {
+		return nil, err
+	}
+	unwrap := UnwrapMap(&countriesCSV)
+	return unwrap, nil
+}

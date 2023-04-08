@@ -24,24 +24,15 @@ func CurrentRenewablesHandler(httpGet HttpGetFunc) func(w http.ResponseWriter, r
 	}
 }
 
-// unwrapCSVData
-// Unwraps the data from the CSV file into a countryInfo struct.
-func unwrapCSVData(w http.ResponseWriter) []structs.CountryInfo {
-	countriesCSV, err := utils.ReadCSVCountries()
-	if err != nil {
-		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-		log.Println("Error when reading CSV file")
-		return nil
-	}
-	unwrap := utils.UnwrapMap(&countriesCSV)
-	return unwrap
-}
-
 // SearchForAllCountriesCSV
 // Searches for countries in the CSV file based on parameter inputs.
-func SearchForAllCountriesCSV(year int, country string, w http.ResponseWriter) []structs.CountryInfo {
+func SearchForAllCountriesCSV(year int, country string) []structs.CountryInfo {
 	var countryInfoFromCSV []structs.CountryInfo
-	for _, info := range unwrapCSVData(w) {
+	countryInfoSlice, err := utils.UnwrapCSVData()
+	if err != nil {
+		return nil
+	}
+	for _, info := range countryInfoSlice {
 		if info.Year == year && (country == "" || strings.EqualFold(info.Code, country) ||
 			strings.EqualFold(info.Name, country)) {
 			countryInfoFromCSV = append(countryInfoFromCSV, structs.CountryInfo{
@@ -66,8 +57,12 @@ func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetF
 	urlCountryAlpha := REST_COUNTRIES_PATH_ALPHA + country
 	urlCountryName := REST_COUNTRIES_PATH_NAME + country
 	var countryInfoFromAPI []structs.BorderCountry
+	countryInfoSlice, err := utils.UnwrapCSVData()
+	if err != nil {
+		return nil
+	}
 	//Checks if the input matches either a name or a country code in the CSV file before searching.
-	for _, info := range unwrapCSVData(w) {
+	for _, info := range countryInfoSlice {
 		if strings.EqualFold(country, info.Name) || strings.EqualFold(country, info.Code) {
 			get, err := httpGet(urlCountryAlpha)
 			if err == nil && get.StatusCode == http.StatusOK {
@@ -136,8 +131,12 @@ func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter,
 	httpGet HttpGetFunc) []structs.CountryInfo {
 	neighbourInfoFromAPI := searchForBorderingCountriesAPI(country, w, httpGet)
 	var countryInfoFromCSV []structs.CountryInfo
+	countryInfoSlice, err := utils.UnwrapCSVData()
+	if err != nil {
+		return nil
+	}
 	for _, countries := range neighbourInfoFromAPI {
-		for _, info := range unwrapCSVData(w) {
+		for _, info := range countryInfoSlice {
 			if strings.EqualFold(countries.Name.Name, info.Name) && year == info.Year {
 				countryInfoFromCSV = append(countryInfoFromCSV, structs.CountryInfo{
 					Name:      info.Name,
@@ -171,18 +170,21 @@ func getBoolQueryParam(r *http.Request, paramName string) (bool, error) {
 
 // findMax
 // Function that finds the maximum year in the CSV file.
-func findMax(w http.ResponseWriter) int {
-	info := unwrapCSVData(w)
-	if len(info) == 0 {
-		return 0
+func findMax() (int, error) {
+	countryInfoSlice, err := utils.UnwrapCSVData()
+	if err != nil {
+		return 0, err
 	}
-	max := info[0].Year
-	for _, data := range info {
+	if len(countryInfoSlice) == 0 {
+		return 0, nil
+	}
+	max := countryInfoSlice[0].Year
+	for _, data := range countryInfoSlice {
 		if data.Year > max {
 			max = data.Year
 		}
 	}
-	return max
+	return max, nil
 }
 
 // CurrentRenewablesHandlerGet
@@ -203,12 +205,18 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request,
 		return
 	}
 	userSearchCountry := pathParts[5]
+	maxYear, err := findMax()
+	if err != nil {
+		http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
+		log.Println("Error when trying to convert string to bool")
+		return
+	}
 	if userSearchCountry == "" && boolVariable == false {
-		countryInfo = SearchForAllCountriesCSV(findMax(w), "", w)
+		countryInfo = SearchForAllCountriesCSV(maxYear, "")
 	} else if userSearchCountry != "" && boolVariable == false {
-		countryInfo = SearchForAllCountriesCSV(findMax(w), userSearchCountry, w)
+		countryInfo = SearchForAllCountriesCSV(maxYear, userSearchCountry)
 	} else if boolVariable == true {
-		countryInfo = borderingCountriesInfoCSV(userSearchCountry, findMax(w), w, httpGet)
+		countryInfo = borderingCountriesInfoCSV(userSearchCountry, maxYear, w, httpGet)
 	}
 	w.Header().Add("content-type", "application/json")
 	err = json.NewEncoder(w).Encode(countryInfo)
