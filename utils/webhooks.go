@@ -17,7 +17,7 @@ import (
 const collectionName = "webhooks"
 
 // Unified way of accessing webhooks
-type WebhooksStorage interface {
+type WebhookManager interface {
 	Add(webhook structs.StoredWebhook) (string, error)
 	Get(id string) (structs.StoredWebhook, error)
 	GetAll() ([]structs.StoredWebhook, error)
@@ -32,10 +32,10 @@ type firestoreStorage struct {
 
 // Adds a webhook to firestoreStorage, returns the id if successful.
 // Empty string and error if the operation was not successful.
-func (storage *firestoreStorage) Add(webhook structs.StoredWebhook) (string, error) {
+func (webhooks *firestoreStorage) Add(webhook structs.StoredWebhook) (string, error) {
 	// omits the write time
-	id, _, err := storage.fireStoreClient.Collection(collectionName).
-		Add(storage.ctx, webhook)
+	id, _, err := webhooks.fireStoreClient.Collection(collectionName).
+		Add(webhooks.ctx, webhook)
 	if err != nil {
 		return "", err
 	}
@@ -48,11 +48,11 @@ func (storage *firestoreStorage) Add(webhook structs.StoredWebhook) (string, err
 // id input is needed. The id is the webhook id, this id was displayed when the
 // webhook was created. Returns an empty struct and an error if no webhook was
 // found.
-func (connection *firestoreStorage) Get(id string) (structs.StoredWebhook, error) {
+func (webhooks *firestoreStorage) Get(id string) (structs.StoredWebhook, error) {
 
-	res := connection.fireStoreClient.Collection(collectionName).Doc(id)
+	res := webhooks.fireStoreClient.Collection(collectionName).Doc(id)
 
-	doc, err := res.Get(connection.ctx)
+	doc, err := res.Get(webhooks.ctx)
 
 	if err != nil {
 		return structs.StoredWebhook{}, err
@@ -64,9 +64,9 @@ func (connection *firestoreStorage) Get(id string) (structs.StoredWebhook, error
 	return structs.StoredWebhook{}, nil
 }
 
-func (connection *firestoreStorage) GetAll() ([]structs.StoredWebhook, error) {
+func (webhooks *firestoreStorage) GetAll() ([]structs.StoredWebhook, error) {
 
-	iter := connection.fireStoreClient.Collection(collectionName).Documents(connection.ctx)
+	iter := webhooks.fireStoreClient.Collection(collectionName).Documents(webhooks.ctx)
 
 	for {
 		doc, err := iter.Next()
@@ -90,14 +90,14 @@ func (connection *firestoreStorage) GetAll() ([]structs.StoredWebhook, error) {
 
 // Closes the firestore client
 // Returns error if operation failed.
-func (connection *firestoreStorage) Close() error {
-	return connection.fireStoreClient.Close()
+func (webhooks *firestoreStorage) Close() error {
+	return webhooks.fireStoreClient.Close()
 }
 
 // Tries to make a new connection to the firestore with credential file and
 // returns WebhooksStorage pointer if successful.
 // error is returned otherwise.
-func NewWebhooksStorage() (WebhooksStorage, error) {
+func NewWebhookManager() (WebhookManager, error) {
 
 	storage := firestoreStorage{}
 	storage.ctx = context.Background()

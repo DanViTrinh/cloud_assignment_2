@@ -15,7 +15,7 @@ import (
 // Handler for registering and viewing webhooks
 // Returns a handler function.
 // Used for passing down webhookStorage
-func NotificationHandler(storage utils.WebhooksStorage) func(http.ResponseWriter, *http.Request) {
+func NotificationHandler(storage utils.WebhookManager) func(http.ResponseWriter, *http.Request) {
 
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
@@ -37,7 +37,7 @@ func NotificationHandler(storage utils.WebhooksStorage) func(http.ResponseWriter
 // Registers a webhook from post body. The webhook id will then be displayed
 // to user.
 func registerWebhook(w http.ResponseWriter, r *http.Request,
-	storage utils.WebhooksStorage) {
+	storage utils.WebhookManager) {
 
 	defer r.Body.Close()
 	body, err := io.ReadAll(r.Body)
@@ -94,7 +94,7 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 //
 //	to be decided
 func deleteWebhook(w http.ResponseWriter, r *http.Request,
-	storage utils.WebhooksStorage) {
+	storage utils.WebhookManager) {
 
 }
 
@@ -135,7 +135,7 @@ func deleteWebhook(w http.ResponseWriter, r *http.Request,
 //
 // ]
 func viewRegisteredWebhooks(w http.ResponseWriter, r *http.Request,
-	storage utils.WebhooksStorage) {
+	storage utils.WebhookManager) {
 	//TODO: REMOVE ONLY FOR TESTING
 	id := "0HwUQM0i1tXLneQdDPzJ"
 	storage.Get(id)
