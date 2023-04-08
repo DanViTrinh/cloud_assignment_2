@@ -41,7 +41,7 @@ func main() {
 	http.HandleFunc(handlers.HISTORY_ENDPOINT_PATH, handlers.HistoryRenewablesHandler)
 
 	// Initialises firestore database for webhooks
-	webhookStorage, err := utils.NewWebhooksStorage()
+	webhooks, err := utils.NewWebhookManager()
 
 	// Service shuts down if firestore fails.
 	if err != nil {
@@ -50,16 +50,16 @@ func main() {
 
 	// close fire store client
 	defer func() {
-		err := webhookStorage.Close()
+		err := webhooks.Close()
 		if err != nil {
 			log.Fatal("Failed to close firebase client", err)
 		}
 	}()
 
-	http.HandleFunc(handlers.NOTIFICATIONS_ENDPOINT_PATH,
-		handlers.NotificationHandler(webhookStorage))
+	http.HandleFunc(handlers.NOTIFICATIONS_ENDPOINT_PATH, 
+		handlers.NotificationHandler(webhooks))
 	http.HandleFunc(handlers.NOTIFICATIONS_ENDPOINT_PATH+"/",
-		handlers.NotificationHandler(webhookStorage))
+		handlers.NotificationHandler(webhooks))
 
 	log.Println("Server starts on port " + port)
 	http.ListenAndServe(":"+port, nil)

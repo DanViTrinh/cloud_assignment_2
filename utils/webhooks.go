@@ -4,6 +4,7 @@ import (
 	"assignment2/constants"
 	"assignment2/structs"
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
 
@@ -17,10 +18,10 @@ import (
 const collectionName = "webhooks"
 
 // Unified way of accessing webhooks
-type WebhooksStorage interface {
+type WebhookManager interface {
 	Add(webhook structs.StoredWebhook) (string, error)
-	Get(id string) (structs.StoredWebhook, error)
-	GetAll() ([]structs.StoredWebhook, error)
+	Get(id string) (structs.DisplayedWebhook, error)
+	GetAll() ([]structs.DisplayedWebhook, error)
 	Close() error
 }
 
@@ -32,10 +33,10 @@ type firestoreStorage struct {
 
 // Adds a webhook to firestoreStorage, returns the id if successful.
 // Empty string and error if the operation was not successful.
-func (storage *firestoreStorage) Add(webhook structs.StoredWebhook) (string, error) {
+func (webhooks *firestoreStorage) Add(webhook structs.StoredWebhook) (string, error) {
 	// omits the write time
-	id, _, err := storage.fireStoreClient.Collection(collectionName).
-		Add(storage.ctx, webhook)
+	id, _, err := webhooks.fireStoreClient.Collection(collectionName).
+		Add(webhooks.ctx, webhook)
 	if err != nil {
 		return "", err
 	}
@@ -44,29 +45,37 @@ func (storage *firestoreStorage) Add(webhook structs.StoredWebhook) (string, err
 
 // TODO: Fill body for functions
 
-// Getting one single DisplayedWebhook struct.
+// Getting one DisplayedWebhook struct
 // id input is needed. The id is the webhook id, this id was displayed when the
 // webhook was created. Returns an empty struct and an error if no webhook was
 // found.
-func (connection *firestoreStorage) Get(id string) (structs.StoredWebhook, error) {
+func (webhooks *firestoreStorage) Get(id string) (structs.DisplayedWebhook, error) {
 
-	res := connection.fireStoreClient.Collection(collectionName).Doc(id)
+	res := webhooks.fireStoreClient.Collection(collectionName).Doc(id)
 
-	doc, err := res.Get(connection.ctx)
+	doc, err := res.Get(webhooks.ctx)
 
+	// TODO: wrap error
 	if err != nil {
-		return structs.StoredWebhook{}, err
+		return structs.DisplayedWebhook{}, err
 	}
 
 	m := doc.Data()
 
-	log.Println(m)
-	return structs.StoredWebhook{}, nil
+	var webhook structs.DisplayedWebhook
+
+	err = convertMapToStruct(m, &webhook)
+	if err != nil {
+		return structs.DisplayedWebhook{},
+			fmt.Errorf("failed to convert webhook map to struct: %v", err)
+	}
+
+	return webhook, nil
 }
 
-func (connection *firestoreStorage) GetAll() ([]structs.StoredWebhook, error) {
+func (webhooks *firestoreStorage) GetAll() ([]structs.DisplayedWebhook, error) {
 
-	iter := connection.fireStoreClient.Collection(collectionName).Documents(connection.ctx)
+	iter := webhooks.fireStoreClient.Collection(collectionName).Documents(webhooks.ctx)
 
 	for {
 		doc, err := iter.Next()
@@ -90,14 +99,14 @@ func (connection *firestoreStorage) GetAll() ([]structs.StoredWebhook, error) {
 
 // Closes the firestore client
 // Returns error if operation failed.
-func (connection *firestoreStorage) Close() error {
-	return connection.fireStoreClient.Close()
+func (webhooks *firestoreStorage) Close() error {
+	return webhooks.fireStoreClient.Close()
 }
 
 // Tries to make a new connection to the firestore with credential file and
 // returns WebhooksStorage pointer if successful.
 // error is returned otherwise.
-func NewWebhooksStorage() (WebhooksStorage, error) {
+func NewWebhookManager() (WebhookManager, error) {
 
 	storage := firestoreStorage{}
 	storage.ctx = context.Background()
@@ -118,12 +127,21 @@ func NewWebhooksStorage() (WebhooksStorage, error) {
 	return &storage, nil
 }
 
-// TODO: Discuss: why bother with struct when map is just is much more simple
+// Converts map to struct, returns error if operation not successful.
+//
+// Example use:
+//
+//	 err = convertMapToStruct(aMap, &aStruct)
+//	 if err != nil {
+//		log.Println(err)
+//	 }
+func convertMapToStruct(m map[string]interface{}, s interface{}) error {
+	// map to json
+	jsonMap, err := json.Marshal(m)
 
-// returns a readable webhook from webhook map. A map is usually returned from
-// storages like firestore. This needs to be converted to a displayable struct.
-// Like the struct DisplayedWebhook.
-func getReadableWebhook(mapWebhook map[string]string) structs.DisplayedWebhook {
-	// TODO: fill in body
-	return structs.DisplayedWebhook{}
+	if err != nil {
+		return err
+	}
+	// json to struct
+	return json.Unmarshal(jsonMap, s)
 }

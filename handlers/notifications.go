@@ -15,16 +15,16 @@ import (
 // Handler for registering and viewing webhooks
 // Returns a handler function.
 // Used for passing down webhookStorage
-func NotificationHandler(storage utils.WebhooksStorage) func(http.ResponseWriter, *http.Request) {
+func NotificationHandler(webhooks utils.WebhookManager) func(http.ResponseWriter, *http.Request) {
 
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
-			viewRegisteredWebhooks(w, r, storage)
+			viewRegisteredWebhooks(w, r, webhooks)
 		case http.MethodPost:
-			registerWebhook(w, r, storage)
+			registerWebhook(w, r, webhooks)
 		case http.MethodDelete:
-			deleteWebhook(w, r, storage)
+			deleteWebhook(w, r, webhooks)
 		default:
 			log.Println("No implementation for method " + r.Method)
 			http.Error(w, http.StatusText(http.StatusNotImplemented),
@@ -37,7 +37,7 @@ func NotificationHandler(storage utils.WebhooksStorage) func(http.ResponseWriter
 // Registers a webhook from post body. The webhook id will then be displayed
 // to user.
 func registerWebhook(w http.ResponseWriter, r *http.Request,
-	storage utils.WebhooksStorage) {
+	webhooks utils.WebhookManager) {
 
 	defer r.Body.Close()
 	body, err := io.ReadAll(r.Body)
@@ -63,7 +63,7 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 		Id string `json:"webhook_id"`
 	}{}
 
-	idStruct.Id, err = storage.Add(webhook)
+	idStruct.Id, err = webhooks.Add(webhook)
 
 	if err != nil {
 		log.Println("Failed to add webhook to storage: ", err.Error())
@@ -94,7 +94,7 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 //
 //	to be decided
 func deleteWebhook(w http.ResponseWriter, r *http.Request,
-	storage utils.WebhooksStorage) {
+	webhooks utils.WebhookManager) {
 
 }
 
@@ -135,8 +135,26 @@ func deleteWebhook(w http.ResponseWriter, r *http.Request,
 //
 // ]
 func viewRegisteredWebhooks(w http.ResponseWriter, r *http.Request,
-	storage utils.WebhooksStorage) {
+	webhooks utils.WebhookManager) {
 	//TODO: REMOVE ONLY FOR TESTING
 	id := "0HwUQM0i1tXLneQdDPzJ"
-	storage.Get(id)
+	webhook, err := webhooks.Get(id)
+
+	if err != nil {
+		log.Println(err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError),
+			http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Add("content-type", "application/json")
+	enc := json.NewEncoder(w)
+
+	err = enc.Encode(webhook)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError),
+			http.StatusInternalServerError)
+		return
+	}
 }

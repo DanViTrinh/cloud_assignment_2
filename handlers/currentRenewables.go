@@ -10,6 +10,8 @@ import (
 	"strings"
 )
 
+// CurrentRenewablesHandler
+// Handles different http methods, only http.MethodGet has functionality.
 func CurrentRenewablesHandler(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
@@ -20,6 +22,8 @@ func CurrentRenewablesHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// unwrapCSVData
+// Unwraps the data from the CSV file into a countryInfo struct.
 func unwrapCSVData(w http.ResponseWriter) []structs.CountryInfo {
 	countriesCSV, err := utils.ReadCSVCountries()
 	if err != nil {
@@ -31,6 +35,8 @@ func unwrapCSVData(w http.ResponseWriter) []structs.CountryInfo {
 	return unwrap
 }
 
+// SearchForAllCountriesCSV
+// Searches for countries in the CSV file based on parameter inputs.
 func SearchForAllCountriesCSV(year int, country string, w http.ResponseWriter) []structs.CountryInfo {
 	var countryInfoFromCSV []structs.CountryInfo
 	for _, info := range unwrapCSVData(w) {
@@ -50,31 +56,45 @@ func SearchForAllCountriesCSV(year int, country string, w http.ResponseWriter) [
 	return countryInfoFromCSV
 }
 
+// searchForCountryAPI
+// Uses the parameter input to search for a country in the API using the alpha code url, if
+// unsuccessful, it searches for the country using the country name url.
+// If successful, decode and return.
 func searchForCountryAPI(country string, w http.ResponseWriter) []structs.BorderCountry {
 	urlCountryAlpha := REST_COUNTRIES_PATH_ALPHA + country
 	urlCountryName := REST_COUNTRIES_PATH_NAME + country
 	var countryInfoFromAPI []structs.BorderCountry
-
-	get, err := http.Get(urlCountryAlpha)
-	if err == nil && get.StatusCode == http.StatusOK {
-		if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err == nil {
-			return countryInfoFromAPI
+	//Checks if the input matches either a name or a country code in the CSV file before searching.
+	for _, info := range unwrapCSVData(w) {
+		if strings.EqualFold(country, info.Name) || strings.EqualFold(country, info.Code) {
+			get, err := http.Get(urlCountryAlpha)
+			if err == nil && get.StatusCode == http.StatusOK {
+				if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err == nil {
+					return countryInfoFromAPI
+				}
+			}
+			get, err = http.Get(urlCountryName)
+			if err != nil {
+				http.Error(w, http.StatusText(http.StatusGatewayTimeout), http.StatusGatewayTimeout)
+				log.Println("Error when calling the restcountries api")
+				return nil
+			}
+			if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err != nil {
+				http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
+				log.Println("Error when decoding country info into BorderCountry struct")
+				return nil
+			}
+			if len(countryInfoFromAPI) == 0 {
+				return []structs.BorderCountry{}
+			}
 		}
-	}
-	get, err = http.Get(urlCountryName)
-	if err != nil {
-		http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
-		log.Println("Error when calling the restcountries api")
-		return nil
-	}
-	if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err != nil {
-		http.Error(w, http.StatusText(http.StatusUnprocessableEntity), http.StatusUnprocessableEntity)
-		log.Println("Error when decoding country info into BorderCountry struct")
-		return nil
 	}
 	return countryInfoFromAPI
 }
 
+// searchForBorderingCountriesAPI
+// Searches for all the neighbours of the country returned from searchForCountryAPI.
+// Returns struct with information of the country itself and all its neighbours.
 func searchForBorderingCountriesAPI(country string, w http.ResponseWriter) []structs.BorderCountry {
 	countriesInfoFromAPI := searchForCountryAPI(country, w)
 	var borderingCountries []structs.BorderCountry
@@ -90,12 +110,12 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter) []str
 			urlCountry := REST_COUNTRIES_PATH_ALPHA + neighbour
 			get, err := http.Get(urlCountry)
 			if err != nil {
-				http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
+				http.Error(w, http.StatusText(http.StatusGatewayTimeout), http.StatusGatewayTimeout)
 				log.Println("Error when calling the restcountries api")
 				return nil
 			}
 			if err := json.NewDecoder(get.Body).Decode(&neighbourInfo); err != nil {
-				http.Error(w, http.StatusText(http.StatusUnprocessableEntity), http.StatusUnprocessableEntity)
+				http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
 				log.Println("Error when decoding country info into BorderCountry struct")
 				return nil
 			}
@@ -105,9 +125,13 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter) []str
 	return borderingCountries
 }
 
+// borderingCountriesInfoCSV
+// Loops through all the countries in the struct returned from searchForBorderingCountriesAPI.
+// If a country in this struct has information that matches a country name and a year in the CSV file,
+// get the information from the CSV file, then return a struct with this info.
 func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter) []structs.CountryInfo {
-	var countryInfoFromCSV []structs.CountryInfo
 	neighbourInfoFromAPI := searchForBorderingCountriesAPI(country, w)
+	var countryInfoFromCSV []structs.CountryInfo
 	for _, countries := range neighbourInfoFromAPI {
 		for _, info := range unwrapCSVData(w) {
 			if strings.EqualFold(countries.Name.Name, info.Name) && year == info.Year {
@@ -126,6 +150,8 @@ func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter) 
 	return countryInfoFromCSV
 }
 
+// getBoolQueryParam
+// Function that handles the optional neighbours bool parameter.
 func getBoolQueryParam(r *http.Request, paramName string) (bool, error) {
 	queryValues := r.URL.Query()
 	neighbourBoolVariable := queryValues.Get(paramName)
@@ -139,6 +165,24 @@ func getBoolQueryParam(r *http.Request, paramName string) (bool, error) {
 	return boolVariable, nil
 }
 
+// findMax
+// Function that finds the maximum year in the CSV file.
+func findMax(w http.ResponseWriter) int {
+	info := unwrapCSVData(w)
+	if len(info) == 0 {
+		return 0
+	}
+	max := info[0].Year
+	for _, data := range info {
+		if data.Year > max {
+			max = data.Year
+		}
+	}
+	return max
+}
+
+// CurrentRenewablesHandlerGet
+// Handles user input and encoding of data that is returned to the user.
 func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request) {
 	pathParts := strings.Split(r.URL.Path, "/")
 	if len(pathParts) != 6 {
@@ -155,11 +199,11 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request) {
 	}
 	userSearchCountry := pathParts[5]
 	if userSearchCountry == "" && boolVariable == false {
-		countryInfo = SearchForAllCountriesCSV(2021, "", w)
+		countryInfo = SearchForAllCountriesCSV(findMax(w), "", w)
 	} else if userSearchCountry != "" && boolVariable == false {
-		countryInfo = SearchForAllCountriesCSV(2021, userSearchCountry, w)
+		countryInfo = SearchForAllCountriesCSV(findMax(w), userSearchCountry, w)
 	} else if boolVariable == true {
-		countryInfo = borderingCountriesInfoCSV(userSearchCountry, 2021, w)
+		countryInfo = borderingCountriesInfoCSV(userSearchCountry, findMax(w), w)
 	}
 	w.Header().Add("content-type", "application/json")
 	err = json.NewEncoder(w).Encode(countryInfo)
