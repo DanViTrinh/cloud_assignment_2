@@ -22,8 +22,21 @@ func main() {
 		return http.Get(url)
 	}
 
+	getTime := func() float64 {
+		return handlers.GetTime()
+	}
+	getWebhooks := func() int {
+		//TODO: function is not implemented yet so a hardcoded value is returned
+		//return handlers.GetWebhooks()
+		return 5
+	}
+	getVersion := func() string {
+		return handlers.VERSION_NUMBER
+	}
+
 	//The handlers used in this application
-	http.HandleFunc(handlers.STATUS_ENDPOINT_PATH, handlers.StatusHandler(getStatusEndpoint))
+	http.HandleFunc(handlers.STATUS_ENDPOINT_PATH, handlers.StatusHandler(
+		getStatusEndpoint, getTime, getWebhooks, getVersion))
 	http.HandleFunc(handlers.CURRENT_ENDPOINT_PATH, handlers.CurrentRenewablesHandler)
 	http.HandleFunc(handlers.HISTORY_ENDPOINT_PATH, handlers.HistoryRenewablesHandler)
 
