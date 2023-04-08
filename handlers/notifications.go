@@ -138,5 +138,23 @@ func viewRegisteredWebhooks(w http.ResponseWriter, r *http.Request,
 	storage utils.WebhookManager) {
 	//TODO: REMOVE ONLY FOR TESTING
 	id := "0HwUQM0i1tXLneQdDPzJ"
-	storage.Get(id)
+	webhook, err := storage.Get(id)
+
+	if err != nil {
+		log.Println(err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError),
+			http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Add("content-type", "application/json")
+	enc := json.NewEncoder(w)
+
+	err = enc.Encode(webhook)
+	if err != nil {
+		log.Println(err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError),
+			http.StatusInternalServerError)
+		return
+	}
 }
