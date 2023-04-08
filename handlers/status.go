@@ -7,6 +7,7 @@ import (
 	"net/http"
 )
 
+//Different types used by StatusHandler
 type HttpGetFunc func(url string) (*http.Response, error)
 type GetTimeFunc func() float64
 type GetWebHooksFunc func() int
@@ -47,7 +48,7 @@ func statusHandlerGet(httpGet HttpGetFunc, getTime GetTimeFunc,
 
 	respFireStore, err := httpGet("PATH_TO_FIRESTORE")
 	if err != nil {
-		log.Println("Error when getting the response from REST countries API.")
+		log.Println("Error when getting the response from firestore.")
 		statusObj.Notification_db = http.StatusServiceUnavailable
 	} else {
 		statusObj.Notification_db = respFireStore.StatusCode
