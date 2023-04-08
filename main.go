@@ -18,13 +18,26 @@ func main() {
 		port = "8080"
 	}
 
-	genericGet := func(url string) (*http.Response, error) {
+	getStatusEndpoint := func(url string) (*http.Response, error) {
 		return http.Get(url)
 	}
 
+	getTime := func() float64 {
+		return handlers.GetTime()
+	}
+	getWebhooks := func() int {
+		//TODO: function is not implemented yet so a hardcoded value is returned
+		//return handlers.GetWebhooks()
+		return 5
+	}
+	getVersion := func() string {
+		return handlers.VERSION_NUMBER
+	}
+
 	//The handlers used in this application
-	http.HandleFunc(handlers.STATUS_ENDPOINT_PATH, handlers.StatusHandler(genericGet))
-	http.HandleFunc(handlers.CURRENT_ENDPOINT_PATH, handlers.CurrentRenewablesHandler(genericGet))
+	http.HandleFunc(handlers.STATUS_ENDPOINT_PATH, handlers.StatusHandler(
+		getStatusEndpoint, getTime, getWebhooks, getVersion))
+	http.HandleFunc(handlers.CURRENT_ENDPOINT_PATH, handlers.CurrentRenewablesHandler)
 	http.HandleFunc(handlers.HISTORY_ENDPOINT_PATH, handlers.HistoryRenewablesHandler)
 
 	// Initialises firestore database for webhooks
@@ -43,7 +56,7 @@ func main() {
 		}
 	}()
 
-	http.HandleFunc(handlers.NOTIFICATIONS_ENDPOINT_PATH,
+	http.HandleFunc(handlers.NOTIFICATIONS_ENDPOINT_PATH, 
 		handlers.NotificationHandler(webhooks))
 	http.HandleFunc(handlers.NOTIFICATIONS_ENDPOINT_PATH+"/",
 		handlers.NotificationHandler(webhooks))

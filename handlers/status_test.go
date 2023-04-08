@@ -3,58 +3,101 @@ package handlers
 import (
 	"assignment2/structs"
 	"bytes"
+	"encoding/binary"
 	"encoding/json"
+	"io"
 	"io/ioutil"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 )
 
-func getTestCases() (structs.Status, structs.Status) {
-	//Test case 1
-	countriesApiStatusCode := http.StatusOK
-	notificationDbStatusCode := http.StatusOK
-	numberOfWebhooks := 5
-	versionNumber := "V1"
-	upTime := 30.0
-	case1 := structs.Status{countriesApiStatusCode,
-		notificationDbStatusCode, numberOfWebhooks,
-		versionNumber, upTime}
-
-	//Test case 2
-	countriesApiStatusCode = http.StatusServiceUnavailable
-	notificationDbStatusCode = http.StatusBadRequest
-	numberOfWebhooks = 100
-	versionNumber = "V2.1"
-	upTime = 46.32
-	case2 := structs.Status{countriesApiStatusCode,
-		notificationDbStatusCode, numberOfWebhooks,
-		versionNumber, upTime}
-
-	return case1, case2
+func testCases(cases int) (func(url string) (*http.Response, error), func() float64,
+	func() int, func() string) {
+	//Add different test cases here:
+	switch cases {
+	case 1:
+		mockHTTPGetServer := servers(cases)
+		mockGetTime := getTime(cases)
+		getNumberOfWebhooks := getNumberOfWebhooks(cases)
+		getVersionNumber := getVersionNumber(cases)
+		return mockHTTPGetServer, mockGetTime, getNumberOfWebhooks, getVersionNumber
+	default:
+		log.Println("No implementation for this case: ", cases)
+		return nil, nil, nil, nil
+	}
 }
 
-func case1() func(url string) (*http.Response, error) {
+func servers(cases int) func(url string) (*http.Response, error) {
+	countriesApiStatusCode := 0
+	notificationDbStatusCode := 0
 	//Test case 1
-	countriesApiStatusCode := http.StatusOK
-	notificationDbStatusCode := http.StatusOK
-	numberOfWebhooks := 5
-	versionNumber := "V1"
-	upTime := 30.0
-	case1 := structs.Status{countriesApiStatusCode,
-		notificationDbStatusCode, numberOfWebhooks,
-		versionNumber, upTime}
-	caseAsByte, err := json.Marshal(case1)
-	if err != nil {
-
+	if cases == 1 {
+		countriesApiStatusCode = http.StatusOK
+		notificationDbStatusCode = http.StatusOK
 	}
-	body := bytes.NewBuffer(caseAsByte)
+
 	return func(url string) (*http.Response, error) {
-		return &http.Response{
-			StatusCode: 200,
-			Body:       ioutil.NopCloser(body),
-		}, nil
+		var resp *http.Response
+		var err error
+		buf := new(bytes.Buffer)
+		if strings.Compare(url, REST_COUNTRIES_PATH) == 0 {
+			err = binary.Write(buf, binary.LittleEndian, countriesApiStatusCode)
+			if err == nil {
+				log.Println("Error when writing to the byte buffer during testing.")
+				resp = nil
+				err = nil
+				return resp, err
+			}
+			resp = getResp(buf)
+		} else if strings.Compare(url, "PATH_TO_FIRESTORE") == 0 {
+			err := binary.Write(buf, binary.LittleEndian, notificationDbStatusCode)
+			if err == nil {
+				log.Println("Error when writing to the byte buffer during testing.")
+				resp = nil
+				err = nil
+				return resp, err
+			}
+			resp = getResp(buf)
+		}
+		return resp, nil
+	}
+}
+
+func getResp(body io.Reader) *http.Response {
+	return &http.Response{
+		StatusCode: 200,
+		Body:       ioutil.NopCloser(body),
+	}
+}
+
+func getTime(cases int) func() float64 {
+	upTime := -1.0
+	if cases == 1 {
+		upTime = 30.0
+	}
+	return func() float64 {
+		return upTime
+	}
+}
+func getNumberOfWebhooks(cases int) func() int {
+	numberOfWebhooks := -1
+	if cases == 1 {
+		numberOfWebhooks = 6
+	}
+	return func() int {
+		return numberOfWebhooks
+	}
+}
+func getVersionNumber(cases int) func() string {
+	versionNumber := ""
+	if cases == 1 {
+		versionNumber = "V1"
+	}
+	return func() string {
+		return versionNumber
 	}
 }
 
@@ -62,10 +105,12 @@ func case1() func(url string) (*http.Response, error) {
 //Testing the Status service
 func TestHttpGetStatus(t *testing.T) {
 	// Define a mock implementation of http.Get() that returns test data
-	mockHTTPGet := case1()
+	case1 := 1
+	mockHTTPGetServer, mockGetTime, getNumberOfWebhooks, getVersionNumber := testCases(case1)
 
 	// Call GetUserNames() with the mock http.Get() implementation
-	server := httptest.NewServer(http.HandlerFunc(StatusHandler(mockHTTPGet)))
+	server := httptest.NewServer(http.HandlerFunc(StatusHandler(
+		mockHTTPGetServer, mockGetTime, getNumberOfWebhooks, getVersionNumber)))
 
 	defer server.Close()
 
@@ -86,7 +131,7 @@ func TestHttpGetStatus(t *testing.T) {
 	}
 
 	if status.Countries_api != http.StatusOK || strings.Compare(status.Version, "V1") != 0 ||
-		status.Notification_db != http.StatusOK || status.Webhooks != 5 || status.Uptime != 30.0 {
+		status.Notification_db != http.StatusOK || status.Webhooks != 6 || status.Uptime != 30.0 {
 		t.Fatal("Status information is wrong.")
 	}
 }

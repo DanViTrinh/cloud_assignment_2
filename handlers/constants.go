@@ -1,5 +1,8 @@
 package handlers
 
+//Version
+const VERSION_NUMBER = "V1"
+
 // Endpoints
 const STATUS_ENDPOINT_PATH = "/energy/v1/status/"
 const CURRENT_ENDPOINT_PATH = "/energy/v1/renewables/current/"
