@@ -136,31 +136,48 @@ func deleteWebhook(w http.ResponseWriter, r *http.Request,
 // ]
 func viewRegisteredWebhooks(w http.ResponseWriter, r *http.Request,
 	webhooks utils.WebhookManager) {
-	//TODO: REMOVE ONLY FOR TESTING
-	id := "0HwUQM0i1tXLneQdDPzJ"
-	webhook, err, ok := webhooks.Get(id)
+	//TODO: REMOVE ONLY FOR TESTING webhooks get method.
+	// id := "0HwUQM0i1tXLneQdDPzJ"
+	// webhook, err, ok := webhooks.Get(id)
 
+	// if err != nil {
+	// 	log.Println(err)
+	// 	if !ok {
+	// 		// handle no webhooks found
+	// 		http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
+	// 		return
+	// 	}
+	// 	//handle general error
+	// 	http.Error(w, http.StatusText(http.StatusInternalServerError),
+	// 		http.StatusInternalServerError)
+	// 	return
+	// }
+
+	// w.Header().Add("content-type", "application/json")
+	// enc := json.NewEncoder(w)
+
+	// err = enc.Encode(webhook)
+	// if err != nil {
+	// 	log.Println(err)
+	// 	http.Error(w, http.StatusText(http.StatusInternalServerError),
+	// 		http.StatusInternalServerError)
+	// 	return
+	// }
+
+	// TODO: REMOVE ONLY FOR TESTING webhooks GetAll method
+	webhooksFound, err := webhooks.GetAll()
 	if err != nil {
 		log.Println(err)
-		if !ok {
-			// handle no webhooks found
-			http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
-			return
-		}
-		//handle general error
-		http.Error(w, http.StatusText(http.StatusInternalServerError),
-			http.StatusInternalServerError)
-		return
 	}
-
 	w.Header().Add("content-type", "application/json")
 	enc := json.NewEncoder(w)
 
-	err = enc.Encode(webhook)
+	err = enc.Encode(webhooksFound)
 	if err != nil {
 		log.Println(err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError),
 			http.StatusInternalServerError)
 		return
 	}
+
 }
