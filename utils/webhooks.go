@@ -85,6 +85,7 @@ func (webhooks *firestoreStorage) Get(id string) (structs.DisplayedWebhook, erro
 	m := doc.Data()
 
 	var webhook structs.DisplayedWebhook
+	webhook.WebHookId = doc.Ref.ID
 
 	err = convertMapToStruct(m, &webhook)
 	if err != nil {
@@ -98,8 +99,13 @@ func (webhooks *firestoreStorage) Get(id string) (structs.DisplayedWebhook, erro
 
 func (webhooks *firestoreStorage) GetAll() ([]structs.DisplayedWebhook, error) {
 
+	// TODO: use get all instead of this slow method.
+
 	iter := webhooks.fireStoreClient.Collection(collectionName).Documents(webhooks.ctx)
 
+	// foundWebhooks := []structs.DisplayedWebhook{}
+
+	/// loop through everything in collection
 	for {
 		doc, err := iter.Next()
 
@@ -108,11 +114,12 @@ func (webhooks *firestoreStorage) GetAll() ([]structs.DisplayedWebhook, error) {
 		}
 
 		if err != nil {
-			log.Println("Failed to iterate: %v", err)
+			log.Println("Failed to iterate: ", err)
 			return nil, nil
 		}
 
 		m := doc.Data()
+		// var webhook structs.DisplayedWebhook
 
 		log.Println(m)
 	}
