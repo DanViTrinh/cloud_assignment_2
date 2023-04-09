@@ -17,7 +17,7 @@ import (
 )
 
 // TODO: move consts out
-const collectionName = "webhooks FAKE"
+const collectionName = "webhooks"
 
 // Unified way of accessing webhooks
 type WebhookManager interface {
