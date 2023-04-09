@@ -138,10 +138,16 @@ func viewRegisteredWebhooks(w http.ResponseWriter, r *http.Request,
 	webhooks utils.WebhookManager) {
 	//TODO: REMOVE ONLY FOR TESTING
 	id := "0HwUQM0i1tXLneQdDPzJ"
-	webhook, err := webhooks.Get(id)
+	webhook, err, ok := webhooks.Get(id)
 
 	if err != nil {
 		log.Println(err)
+		if !ok {
+			// handle no webhooks found
+			http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
+			return
+		}
+		//handle general error
 		http.Error(w, http.StatusText(http.StatusInternalServerError),
 			http.StatusInternalServerError)
 		return
