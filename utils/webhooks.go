@@ -12,15 +12,17 @@ import (
 	firebase "firebase.google.com/go"
 	"google.golang.org/api/iterator"
 	"google.golang.org/api/option"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // TODO: move consts out
-const collectionName = "webhooks"
+const collectionName = "webhooks FAKE"
 
 // Unified way of accessing webhooks
 type WebhookManager interface {
 	Add(webhook structs.StoredWebhook) (string, error)
-	Get(id string) (structs.DisplayedWebhook, error)
+	Get(id string) (structs.DisplayedWebhook, error, bool)
 	GetAll() ([]structs.DisplayedWebhook, error)
 	Close() error
 }
@@ -46,18 +48,38 @@ func (webhooks *firestoreStorage) Add(webhook structs.StoredWebhook) (string, er
 // TODO: Fill body for functions
 
 // Getting one DisplayedWebhook struct
-// id input is needed. The id is the webhook id, this id was displayed when the
-// webhook was created. Returns an empty struct and an error if no webhook was
-// found.
-func (webhooks *firestoreStorage) Get(id string) (structs.DisplayedWebhook, error) {
+//
+// Parameters:
+//
+// id - id of webhook, id was displayed when the webhook was created.
+//
+// Returns:
+//
+//	structs.DisplayedWebhook - a webhook struct that is human readable.
+//	error - if an error occurred while getting the webhook
+//	bool - 	false if the operation went through, but the webhook was not found.
+//			otherwise true is returned.
+//
+// Example use:
+//
+//		webhook, err, ok := webhooks.Get(id)
+//		if err != nil {
+//			if !ok {
+//				handle no webhooks found
+//			}
+//			handle general error
+//	}
+func (webhooks *firestoreStorage) Get(id string) (structs.DisplayedWebhook, error, bool) {
 
 	res := webhooks.fireStoreClient.Collection(collectionName).Doc(id)
 
 	doc, err := res.Get(webhooks.ctx)
 
-	// TODO: wrap error
 	if err != nil {
-		return structs.DisplayedWebhook{}, err
+		if status.Code(err) == codes.NotFound {
+			return structs.DisplayedWebhook{}, err, false
+		}
+		return structs.DisplayedWebhook{}, err, true
 	}
 
 	m := doc.Data()
@@ -67,10 +89,11 @@ func (webhooks *firestoreStorage) Get(id string) (structs.DisplayedWebhook, erro
 	err = convertMapToStruct(m, &webhook)
 	if err != nil {
 		return structs.DisplayedWebhook{},
-			fmt.Errorf("failed to convert webhook map to struct: %v", err)
+			fmt.Errorf("failed to convert webhook map to struct: %v", err),
+			true
 	}
 
-	return webhook, nil
+	return webhook, nil, true
 }
 
 func (webhooks *firestoreStorage) GetAll() ([]structs.DisplayedWebhook, error) {
