@@ -62,13 +62,14 @@ func (webhooks *firestoreStorage) Add(webhook structs.StoredWebhook) (string, er
 //
 // Example use:
 //
-//		webhook, err, ok := webhooks.Get(id)
-//		if err != nil {
-//			if !ok {
-//				handle no webhooks found
-//			}
-//			handle general error
+//	webhook, err, ok := webhooks.Get(id)
+//	if err != nil {
+//		if !ok {
+//			handle no webhooks found
+//		}
+//		handle general error
 //	}
+//	display webhook
 func (webhooks *firestoreStorage) Get(id string) (structs.DisplayedWebhook, error, bool) {
 
 	res := webhooks.fireStoreClient.Collection(collectionName).Doc(id)
@@ -97,13 +98,29 @@ func (webhooks *firestoreStorage) Get(id string) (structs.DisplayedWebhook, erro
 	return webhook, nil, true
 }
 
+// Gets all webhooks in collection in the DisplayedWebhook format.
+//
+// Returns:
+//
+//	[]structs.DisplayedWebhook - an array of all webhooks in human readable struct
+//	error - if an error occurred while getting the webhooks
+//	an empty array is returned if the collection is not found or the collection is empty.
+//
+// Example use:
+//
+//	webhooksFound, err := webhooks.GetAll()
+//	if err != nil {
+//		 handle error
+//	}
+//	display webhooks
 func (webhooks *firestoreStorage) GetAll() ([]structs.DisplayedWebhook, error) {
 
 	// TODO: use get all instead of this slow method.
 
 	iter := webhooks.fireStoreClient.Collection(collectionName).Documents(webhooks.ctx)
+	defer iter.Stop()
 
-	// foundWebhooks := []structs.DisplayedWebhook{}
+	foundWebhooks := []structs.DisplayedWebhook{}
 
 	/// loop through everything in collection
 	for {
@@ -115,16 +132,23 @@ func (webhooks *firestoreStorage) GetAll() ([]structs.DisplayedWebhook, error) {
 
 		if err != nil {
 			log.Println("Failed to iterate: ", err)
-			return nil, nil
+			return nil,
+				fmt.Errorf("failed to connect to firestore or iterate through collection: %v", err)
 		}
 
 		m := doc.Data()
-		// var webhook structs.DisplayedWebhook
+		var webhook structs.DisplayedWebhook
+		webhook.WebHookId = doc.Ref.ID
 
-		log.Println(m)
+		err = convertMapToStruct(m, &webhook)
+		if err != nil {
+			return nil,
+				fmt.Errorf("failed to convert webhook map to struct: %v", err)
+		}
+		foundWebhooks = append(foundWebhooks, webhook)
 	}
-	return nil, nil
 
+	return foundWebhooks, nil
 }
 
 // Closes the firestore client
