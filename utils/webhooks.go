@@ -176,8 +176,6 @@ func (webhooks *firestoreStorage) InvokeCountryEvent(country string) error {
 	iter := webhooks.fireStoreClient.Collection(collectionName).Documents(webhooks.ctx)
 	defer iter.Stop()
 
-	foundWebhooks := []structs.DisplayedWebhook{}
-
 	/// loop through everything in collection
 	for {
 		doc, err := iter.Next()
@@ -207,7 +205,7 @@ func (webhooks *firestoreStorage) InvokeCountryEvent(country string) error {
 
 	}
 
-	return foundWebhooks, nil
+	return nil
 }
 
 // Tries to make a new connection to the firestore with credential file and
