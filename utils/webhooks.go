@@ -27,6 +27,7 @@ type WebhookManager interface {
 	Close() error
 	Remove(id string) error
 	InvokeCountryEvent(country string) error
+	Status() codes.Code
 }
 
 // Represents a firestore storage connection
@@ -206,6 +207,22 @@ func (webhooks *firestoreStorage) InvokeCountryEvent(country string) error {
 	}
 
 	return nil
+}
+
+//todo look at this method again, might bee a better way to get/return codes
+
+// Status returns a code representing the status of the firestore client,
+func (webhooks *firestoreStorage) Status() codes.Code {
+	iter := webhooks.fireStoreClient.Collection(collectionName).Documents(webhooks.ctx)
+	defer iter.Stop()
+	doc, err := iter.Next()
+	if err != nil {
+		return status.Code(err)
+	}
+	if doc == nil {
+		return codes.NotFound
+	}
+	return codes.OK
 }
 
 // Tries to make a new connection to the firestore with credential file and
