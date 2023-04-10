@@ -25,6 +25,7 @@ type WebhookManager interface {
 	Get(id string) (structs.DisplayedWebhook, error, bool)
 	GetAll() ([]structs.DisplayedWebhook, error)
 	Close() error
+	Remove(id string) error
 }
 
 // Represents a firestore storage connection
@@ -153,6 +154,18 @@ func (webhooks *firestoreStorage) GetAll() ([]structs.DisplayedWebhook, error) {
 // Returns error if operation failed.
 func (webhooks *firestoreStorage) Close() error {
 	return webhooks.fireStoreClient.Close()
+}
+
+// Removes a webhook with id
+// Returns error if the operation failed.
+// Does not return error if the id was not found or the operation succeeded.
+func (webhooks *firestoreStorage) Remove(id string) error {
+	_, err := webhooks.fireStoreClient.Collection(collectionName).Doc(id).Delete(webhooks.ctx)
+
+	if err != nil {
+		return err
+	}
+	return nil
 }
 
 // Tries to make a new connection to the firestore with credential file and
