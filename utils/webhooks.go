@@ -26,6 +26,7 @@ type WebhookManager interface {
 	GetAll() ([]structs.DisplayedWebhook, error)
 	Close() error
 	Remove(id string) error
+	InvokeCountryEvent(country string) error
 }
 
 // Represents a firestore storage connection
@@ -139,6 +140,7 @@ func (webhooks *firestoreStorage) GetAll() ([]structs.DisplayedWebhook, error) {
 		var webhook structs.DisplayedWebhook
 		webhook.WebHookId = doc.Ref.ID
 
+		// TODO: use doc.DataTo instead
 		err = convertMapToStruct(m, &webhook)
 		if err != nil {
 			return nil,
@@ -166,6 +168,46 @@ func (webhooks *firestoreStorage) Remove(id string) error {
 		return err
 	}
 	return nil
+}
+
+func (webhooks *firestoreStorage) InvokeCountryEvent(country string) error {
+
+	// TODO: use sql queries instead
+	iter := webhooks.fireStoreClient.Collection(collectionName).Documents(webhooks.ctx)
+	defer iter.Stop()
+
+	foundWebhooks := []structs.DisplayedWebhook{}
+
+	/// loop through everything in collection
+	for {
+		doc, err := iter.Next()
+
+		if err == iterator.Done {
+			break
+		}
+
+		if err != nil {
+			log.Println("Failed to iterate: ", err)
+			return fmt.Errorf("failed to connect to firestore or iterate through collection: %v", err)
+		}
+
+		var webhook structs.StoredWebhook
+		err = doc.DataTo(&webhook)
+		if err != nil {
+			fmt.Errorf("failed to convert webhook to struct: %v", err)
+		}
+
+		if webhook.Country == country {
+			// increment the country call
+			// webhook.CurrentCalls++
+			// doc.Ref.Update(webhooks.ctx, []firestore.Update{
+			// 	CurrentCalls: webhook.CurrentCalls,
+			// })
+		}
+
+	}
+
+	return foundWebhooks, nil
 }
 
 // Tries to make a new connection to the firestore with credential file and
