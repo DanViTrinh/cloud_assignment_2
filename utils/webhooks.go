@@ -45,8 +45,6 @@ func (webhooks *firestoreStorage) Add(webhook structs.StoredWebhook) (string, er
 	return id.ID, nil
 }
 
-// TODO: Fill body for functions
-
 // Getting one DisplayedWebhook struct
 //
 // Parameters:
