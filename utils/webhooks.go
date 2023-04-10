@@ -28,6 +28,7 @@ type WebhookManager interface {
 	Remove(id string) error
 	InvokeCountryEvent(country string) error
 	Status() codes.Code
+	CountWebHooks() (int, error)
 }
 
 // Represents a firestore storage connection
@@ -223,6 +224,30 @@ func (webhooks *firestoreStorage) Status() codes.Code {
 		return codes.NotFound
 	}
 	return codes.OK
+}
+
+//todo This might want to be changed later as it can be expensive to read every document just to count them.
+//todo alternative solutions: store a counter in the database
+
+// CountWebhooks is a method that counts the amount of webhooks in the collection. it does this by counting the amount
+// of Documents
+func (webhooks *firestoreStorage) CountWebHooks() (int, error) {
+	iter := webhooks.fireStoreClient.Collection(collectionName).Documents(webhooks.ctx)
+	defer iter.Stop()
+	count := 0
+	for {
+		_, err := iter.Next()
+		if err == iterator.Done {
+			break
+		}
+		if err != nil {
+			log.Println("Failed to iterate: ", err)
+			return -1, fmt.Errorf("failed to connect to firestore or iterate through collection: %v", err)
+		}
+		count = count + 1
+	}
+	return count, nil
+
 }
 
 // Tries to make a new connection to the firestore with credential file and
