@@ -37,7 +37,7 @@ type firestoreStorage struct {
 	ctx             context.Context
 }
 
-// Adds a webhook to firestoreStorage, returns the id if successful.
+// Add a webhook to firestoreStorage, returns the id if successful.
 // Empty string and error if the operation was not successful.
 func (webhooks *firestoreStorage) Add(webhook structs.StoredWebhook) (string, error) {
 	// omits the write time
@@ -49,7 +49,7 @@ func (webhooks *firestoreStorage) Add(webhook structs.StoredWebhook) (string, er
 	return id.ID, nil
 }
 
-// Getting one DisplayedWebhook struct
+// Get one DisplayedWebhook struct
 //
 // Parameters:
 //
@@ -100,7 +100,7 @@ func (webhooks *firestoreStorage) Get(id string) (structs.DisplayedWebhook, erro
 	return webhook, nil, true
 }
 
-// Gets all webhooks in collection in the DisplayedWebhook format.
+// GetAll webhooks in collection in the DisplayedWebhook format.
 //
 // Returns:
 //
@@ -154,13 +154,13 @@ func (webhooks *firestoreStorage) GetAll() ([]structs.DisplayedWebhook, error) {
 	return foundWebhooks, nil
 }
 
-// Closes the firestore client
+// Close the firestore client
 // Returns error if operation failed.
 func (webhooks *firestoreStorage) Close() error {
 	return webhooks.fireStoreClient.Close()
 }
 
-// Removes a webhook with id
+// Remove a webhook with id
 // Returns error if the operation failed.
 // Does not return error if the id was not found or the operation succeeded.
 func (webhooks *firestoreStorage) Remove(id string) error {
@@ -194,7 +194,7 @@ func (webhooks *firestoreStorage) InvokeCountryEvent(country string) error {
 		var webhook structs.StoredWebhook
 		err = doc.DataTo(&webhook)
 		if err != nil {
-			fmt.Errorf("failed to convert webhook to struct: %v", err)
+			return fmt.Errorf("failed to convert webhook to struct: %v", err)
 		}
 
 		if webhook.Country == country {
@@ -274,6 +274,7 @@ func NewWebhookManager() (WebhookManager, error) {
 	return &storage, nil
 }
 
+// convertMapToStruct
 // Converts map to struct, returns error if operation not successful.
 //
 // Example use:
