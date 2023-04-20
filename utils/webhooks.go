@@ -194,7 +194,7 @@ func (webhooks *firestoreStorage) InvokeCountryEvent(country string) error {
 		var webhook structs.StoredWebhook
 		err = doc.DataTo(&webhook)
 		if err != nil {
-			fmt.Errorf("failed to convert webhook to struct: %v", err)
+			return fmt.Errorf("failed to convert webhook to struct: %v", err)
 		}
 
 		if webhook.Country == country {
