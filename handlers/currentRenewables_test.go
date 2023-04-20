@@ -1,0 +1,221 @@
+package handlers
+
+import (
+	"assignment2/structs"
+	"reflect"
+	"testing"
+)
+
+/*
+	func TestCurrentRenewablesHandler(t *testing.T) {
+		type args struct {
+			httpGet HttpGetFunc
+		}
+		tests := []struct {
+			name string
+			args args
+			want func(w http.ResponseWriter, r *http.Request)
+		}{
+			// TODO: Add test cases.
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				if got := CurrentRenewablesHandler(tt.args.httpGet); !reflect.DeepEqual(got, tt.want) {
+					t.Errorf("CurrentRenewablesHandler() = %v, want %v", got, tt.want)
+				}
+			})
+		}
+	}
+
+func TestCurrentRenewablesHandlerGet(t *testing.T) {
+	type args struct {
+		w       http.ResponseWriter
+		r       *http.Request
+		httpGet HttpGetFunc
+	}
+	tests := []struct {
+		name string
+		args args
+	}{
+		// TODO: Add test cases.
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			CurrentRenewablesHandlerGet(tt.args.w, tt.args.r, tt.args.httpGet)
+		})
+	}
+}
+*/
+
+func TestSearchForAllCountriesCSV(t *testing.T) {
+	caseNor := []structs.CountryInfo{
+		{Name: "Norway", Code: "NOR", Year: 2021, Renewable: float64(71.55836486816406)},
+	}
+	type args struct {
+		year    int
+		country string
+	}
+	tests := []struct {
+		name string
+		args args
+		want []structs.CountryInfo
+	}{
+		{
+			name: "Testing Norway with code",
+			args: args{
+				year:    2021,
+				country: "nor",
+			},
+			want: caseNor,
+		},
+		{
+			name: "Testing Norway with name",
+			args: args{
+				year:    2021,
+				country: "Norway",
+			},
+			want: caseNor,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := SearchForAllCountriesCSV(test.args.year, test.args.country); !reflect.DeepEqual(got, test.want) {
+				t.Errorf("SearchForAllCountriesCSV() = %v, want %v", got, test.want)
+			}
+		})
+	}
+}
+
+/*
+func Test_borderingCountriesInfoCSV(t *testing.T) {
+	caseNor := []structs.CountryInfo{
+		{Name: "Norway", Code: "NOR", Year: 2021, Renewable: float64(71.55836486816406)},
+		{Name: "Sweden", Code: "NOR", Year: 2021, Renewable: float64(71.55836486816406)},
+		{Name: "Finland", Code: "NOR", Year: 2021, Renewable: float64(71.55836486816406)},
+		{Name: "Russia", Code: "NOR", Year: 2021, Renewable: float64(71.55836486816406)},
+	}
+	type args struct {
+		country string
+		year    int
+		w       http.ResponseWriter
+		httpGet HttpGetFunc
+	}
+	tests := []struct {
+		name string
+		args args
+		want []structs.CountryInfo
+	}{
+		// TODO: Add test cases.
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := borderingCountriesInfoCSV(tt.args.country, tt.args.year, tt.args.w, tt.args.httpGet); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("borderingCountriesInfoCSV() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+*/
+
+func Test_findMax(t *testing.T) {
+	tests := []struct {
+		name    string
+		want    int
+		wantErr bool
+	}{
+		{
+			name: "Getting max year",
+			want: 2021,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := findMax()
+			if (err != nil) != tt.wantErr {
+				t.Errorf("findMax() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
+			if got != tt.want {
+				t.Errorf("findMax() got = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+/**
+func Test_getBoolQueryParam(t *testing.T) {
+	type args struct {
+		r         *http.Request
+		paramName string
+	}
+	tests := []struct {
+		name    string
+		args    args
+		want    bool
+		wantErr bool
+	}{
+		// TODO: Add test cases.
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := getBoolQueryParam(tt.args.r, tt.args.paramName)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("getBoolQueryParam() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
+			if got != tt.want {
+				t.Errorf("getBoolQueryParam() got = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+*/
+
+/**
+func Test_searchForBorderingCountriesAPI(t *testing.T) {
+	type args struct {
+		country string
+		w       http.ResponseWriter
+		httpGet HttpGetFunc
+	}
+	tests := []struct {
+		name string
+		args args
+		want []structs.BorderCountry
+	}{
+		// TODO: Add test cases.
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := searchForBorderingCountriesAPI(tt.args.country, tt.args.w, tt.args.httpGet); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("searchForBorderingCountriesAPI() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+*/
+
+/**
+func Test_searchForCountryAPI(t *testing.T) {
+	type args struct {
+		country string
+		w       http.ResponseWriter
+		httpGet HttpGetFunc
+	}
+	tests := []struct {
+		name string
+		args args
+		want []structs.BorderCountry
+	}{
+		// TODO: Add test cases.
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := searchForCountryAPI(tt.args.country, tt.args.w, tt.args.httpGet); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("searchForCountryAPI() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+*/

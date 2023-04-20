@@ -127,8 +127,7 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 // Loops through all the countries in the struct returned from searchForBorderingCountriesAPI.
 // If a country in this struct has information that matches a country name and a year in the CSV file,
 // get the information from the CSV file, then return a struct with this info.
-func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter,
-	httpGet HttpGetFunc) []structs.CountryInfo {
+func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter, httpGet HttpGetFunc) []structs.CountryInfo {
 	neighbourInfoFromAPI := searchForBorderingCountriesAPI(country, w, httpGet)
 	var countryInfoFromCSV []structs.CountryInfo
 	countryInfoSlice, err := utils.UnwrapCSVData()
@@ -189,8 +188,7 @@ func findMax() (int, error) {
 
 // CurrentRenewablesHandlerGet
 // Handles user input and encoding of data that is returned to the user.
-func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request,
-	httpGet HttpGetFunc) {
+func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request, httpGet HttpGetFunc) {
 	pathParts := strings.Split(r.URL.Path, "/")
 	if len(pathParts) != 6 {
 		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
