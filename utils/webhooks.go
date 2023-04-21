@@ -172,6 +172,10 @@ func (webhooks *firestoreStorage) Remove(id string) error {
 	return nil
 }
 
+// InvokeCountryEvent
+// Invokes a webhook event. The method should be called every time a country 
+// is retrieved/called upon. The method will increment the current calls value
+// in the firestore. 
 func (webhooks *firestoreStorage) InvokeCountryEvent(country string) error {
 
 	// TODO: use sql queries instead
@@ -198,11 +202,14 @@ func (webhooks *firestoreStorage) InvokeCountryEvent(country string) error {
 		}
 
 		if webhook.Country == country {
-			// increment the country call
-			// webhook.CurrentCalls++
-			// doc.Ref.Update(webhooks.ctx, []firestore.Update{
-			// 	CurrentCalls: webhook.CurrentCalls,
-			// })
+			doc.Ref.Update(webhooks.ctx,
+				[]firestore.Update{{
+					Path: "CurrentCalls", Value: webhook.CurrentCalls + 1}})
+			if (webhook.CurrentCalls+1) % webhook.Calls == 0 {
+				// TODO: INVOKE the country
+				log.Println(webhook.Url + "invoked")
+			}
+
 		}
 
 	}
