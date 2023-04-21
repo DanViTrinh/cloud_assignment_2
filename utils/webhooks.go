@@ -3,10 +3,14 @@ package utils
 import (
 	"assignment2/constants"
 	"assignment2/structs"
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
+	"net/http"
+	"strconv"
 
 	"cloud.google.com/go/firestore"
 	firebase "firebase.google.com/go"
@@ -173,12 +177,13 @@ func (webhooks *firestoreStorage) Remove(id string) error {
 }
 
 // InvokeCountryEvent
-// Invokes a webhook event. The method should be called every time a country 
+// Invokes a webhook event. The method should be called every time a country
 // is retrieved/called upon. The method will increment the current calls value
-// in the firestore. 
+// in the firestore.
 func (webhooks *firestoreStorage) InvokeCountryEvent(country string) error {
 
 	// TODO: use sql queries instead
+	// TODO: reduce nesting
 	iter := webhooks.fireStoreClient.Collection(collectionName).Documents(webhooks.ctx)
 	defer iter.Stop()
 
@@ -205,9 +210,20 @@ func (webhooks *firestoreStorage) InvokeCountryEvent(country string) error {
 			doc.Ref.Update(webhooks.ctx,
 				[]firestore.Update{{
 					Path: "CurrentCalls", Value: webhook.CurrentCalls + 1}})
-			if (webhook.CurrentCalls+1) % webhook.Calls == 0 {
-				// TODO: INVOKE the country
-				log.Println(webhook.Url + "invoked")
+
+			if (webhook.CurrentCalls+1)%webhook.Calls == 0 {
+				// Trigger webhook
+				responseStruct := struct {
+					Webhook_id string `json:"webhook_id"`
+					Country    string `json:"country"`
+					Calls      int    `json:"calls"`
+				}{
+					Webhook_id: doc.Ref.ID,
+					Country:    webhook.Country,
+					Calls:      webhook.CurrentCalls + 1,
+				}
+
+				go triggerWebhook(webhook.Url, "application/json", responseStruct)
 			}
 
 		}
@@ -299,4 +315,37 @@ func convertMapToStruct(m map[string]interface{}, s interface{}) error {
 	}
 	// json to struct
 	return json.Unmarshal(jsonMap, s)
+}
+
+// triggerWebhook 
+// triggers a webhook by calling given url. 
+// A post method with content and contentType is sent to url.
+func triggerWebhook(url, contentType string, content interface{}) {
+	// converting struct to reader
+	data, err := json.Marshal(content)
+	if err != nil {
+		log.Printf("error when invoking: %s, error: %v", url, err)
+		return
+	}
+
+	// get reader
+	reader := bytes.NewBuffer(data)
+
+	// post request to url
+	res, err := http.Post(url, contentType, reader)
+	if err != nil {
+		log.Printf("error when invoking: %s, error: %v", url, err)
+		return
+	}
+
+	// Read response
+	response, err := io.ReadAll(res.Body)
+	defer res.Body.Close()
+	if err != nil {
+		log.Println("something is wrong with the invocation: ", err)
+		return
+	}
+
+	log.Println("Webhook " + url + " invoked. Received status code " +
+		strconv.Itoa(res.StatusCode) + " and body: " + string(response))
 }
