@@ -1,6 +1,7 @@
 package main
 
 import (
+	"assignment2/constants"
 	"assignment2/handlers"
 	"assignment2/utils"
 	"log"
@@ -42,7 +43,7 @@ func main() {
 	http.HandleFunc(handlers.HISTORY_ENDPOINT_PATH, handlers.HistoryRenewablesHandler)
 
 	// Initialises firestore database for webhooks
-	webhooks, err := utils.NewWebhookManager()
+	webhooks, err := utils.NewWebhookManager(constants.FIRESTORE_AUTHENTICATION_PATH)
 
 	// Service shuts down if firestore fails.
 	if err != nil {

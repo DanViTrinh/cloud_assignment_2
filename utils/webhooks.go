@@ -1,7 +1,6 @@
 package utils
 
 import (
-	"assignment2/constants"
 	"assignment2/structs"
 	"bytes"
 	"context"
@@ -276,13 +275,13 @@ func (webhooks *firestoreStorage) CountWebHooks() (int, error) {
 // Tries to make a new connection to the firestore with credential file and
 // returns WebhooksStorage pointer if successful.
 // error is returned otherwise.
-func NewWebhookManager() (WebhookManager, error) {
+func NewWebhookManager(authenticationFilePath string) (WebhookManager, error) {
 
 	storage := firestoreStorage{}
 	storage.ctx = context.Background()
 
 	// Loading credential file that is downloaded from firestore
-	sa := option.WithCredentialsFile(constants.FIRESTORE_AUTHENTICATION_PATH)
+	sa := option.WithCredentialsFile(authenticationFilePath)
 	app, err := firebase.NewApp(storage.ctx, nil, sa)
 	if err != nil {
 		return nil, fmt.Errorf("error initializing app from firestore: %v", err)
@@ -317,8 +316,8 @@ func convertMapToStruct(m map[string]interface{}, s interface{}) error {
 	return json.Unmarshal(jsonMap, s)
 }
 
-// triggerWebhook 
-// triggers a webhook by calling given url. 
+// triggerWebhook
+// triggers a webhook by calling given url.
 // A post method with content and contentType is sent to url.
 func triggerWebhook(url, contentType string, content interface{}) {
 	// converting struct to reader
