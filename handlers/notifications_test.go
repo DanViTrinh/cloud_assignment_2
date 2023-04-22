@@ -15,7 +15,8 @@ import (
 // Testing get single webhook
 func TestHttpNotificationsGet(t *testing.T) {
 	// Initialize real webhooks manager
-	webhooks, err := utils.NewWebhookManager("../" + constants.FIRESTORE_AUTHENTICATION_PATH)
+	webhooks, err := utils.NewWebhookManager("../"+
+		constants.FIRESTORE_AUTHENTICATION_PATH, constants.COLLECTION_NAME)
 
 	if err != nil {
 		t.Fatal("Failed to initialize webhooks", err.Error())
