@@ -147,7 +147,10 @@ func getWebhooks(w http.ResponseWriter, r *http.Request,
 	//TODO: REMOVE ONLY FOR TESTING webhooks get method.
 	url := r.URL.String()
 	urlSplit := strings.Split(url, "/")
-	id := urlSplit[4]
+	id := ""
+	if len(urlSplit) > 4 {
+		id = urlSplit[4]
+	}
 
 	webhooksFound := make([]structs.DisplayedWebhook, 0)
 	var err error
