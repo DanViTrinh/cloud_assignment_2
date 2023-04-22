@@ -14,7 +14,7 @@ import (
 // TestHttpNotificationsGet
 // Testing get single webhook
 func TestHttpNotificationsGet(t *testing.T) {
-	// Initialise real webhooks manager
+	// Initialize real webhooks manager
 	webhooks, err := utils.NewWebhookManager("../" + constants.FIRESTORE_AUTHENTICATION_PATH)
 
 	if err != nil {
