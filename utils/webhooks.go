@@ -3,10 +3,14 @@ package utils
 import (
 	"assignment2/constants"
 	"assignment2/structs"
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
+	"net/http"
+	"strconv"
 
 	"cloud.google.com/go/firestore"
 	firebase "firebase.google.com/go"
@@ -25,6 +29,10 @@ type WebhookManager interface {
 	Get(id string) (structs.DisplayedWebhook, error, bool)
 	GetAll() ([]structs.DisplayedWebhook, error)
 	Close() error
+	Remove(id string) error
+	InvokeCountryEvent(country string) error
+	Status() codes.Code
+	CountWebHooks() (int, error)
 }
 
 // Represents a firestore storage connection
@@ -33,7 +41,7 @@ type firestoreStorage struct {
 	ctx             context.Context
 }
 
-// Adds a webhook to firestoreStorage, returns the id if successful.
+// Add a webhook to firestoreStorage, returns the id if successful.
 // Empty string and error if the operation was not successful.
 func (webhooks *firestoreStorage) Add(webhook structs.StoredWebhook) (string, error) {
 	// omits the write time
@@ -45,9 +53,7 @@ func (webhooks *firestoreStorage) Add(webhook structs.StoredWebhook) (string, er
 	return id.ID, nil
 }
 
-// TODO: Fill body for functions
-
-// Get Getting one DisplayedWebhook struct
+// Get one DisplayedWebhook struct
 //
 // Parameters:
 //
@@ -98,7 +104,7 @@ func (webhooks *firestoreStorage) Get(id string) (structs.DisplayedWebhook, erro
 	return webhook, nil, true
 }
 
-// Gets all webhooks in collection in the DisplayedWebhook format.
+// GetAll webhooks in collection in the DisplayedWebhook format.
 //
 // Returns:
 //
@@ -140,6 +146,7 @@ func (webhooks *firestoreStorage) GetAll() ([]structs.DisplayedWebhook, error) {
 		var webhook structs.DisplayedWebhook
 		webhook.WebHookId = doc.Ref.ID
 
+		// TODO: use doc.DataTo instead
 		err = convertMapToStruct(m, &webhook)
 		if err != nil {
 			return nil,
@@ -151,10 +158,119 @@ func (webhooks *firestoreStorage) GetAll() ([]structs.DisplayedWebhook, error) {
 	return foundWebhooks, nil
 }
 
-// Closes the firestore client
+// Close the firestore client
 // Returns error if operation failed.
 func (webhooks *firestoreStorage) Close() error {
 	return webhooks.fireStoreClient.Close()
+}
+
+// Remove a webhook with id
+// Returns error if the operation failed.
+// Does not return error if the id was not found or the operation succeeded.
+func (webhooks *firestoreStorage) Remove(id string) error {
+	_, err := webhooks.fireStoreClient.Collection(collectionName).Doc(id).Delete(webhooks.ctx)
+
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+// InvokeCountryEvent
+// Invokes a webhook event. The method should be called every time a country
+// is retrieved/called upon. The method will increment the current calls value
+// in the firestore.
+func (webhooks *firestoreStorage) InvokeCountryEvent(country string) error {
+
+	// TODO: use sql queries instead
+	// TODO: reduce nesting
+	iter := webhooks.fireStoreClient.Collection(collectionName).Documents(webhooks.ctx)
+	defer iter.Stop()
+
+	/// loop through everything in collection
+	for {
+		doc, err := iter.Next()
+
+		if err == iterator.Done {
+			break
+		}
+
+		if err != nil {
+			log.Println("Failed to iterate: ", err)
+			return fmt.Errorf("failed to connect to firestore or iterate through collection: %v", err)
+		}
+
+		var webhook structs.StoredWebhook
+		err = doc.DataTo(&webhook)
+		if err != nil {
+			return fmt.Errorf("failed to convert webhook to struct: %v", err)
+		}
+
+		if webhook.Country == country {
+			doc.Ref.Update(webhooks.ctx,
+				[]firestore.Update{{
+					Path: "CurrentCalls", Value: webhook.CurrentCalls + 1}})
+
+			if (webhook.CurrentCalls+1)%webhook.Calls == 0 {
+				// Trigger webhook
+				responseStruct := struct {
+					Webhook_id string `json:"webhook_id"`
+					Country    string `json:"country"`
+					Calls      int    `json:"calls"`
+				}{
+					Webhook_id: doc.Ref.ID,
+					Country:    webhook.Country,
+					Calls:      webhook.CurrentCalls + 1,
+				}
+
+				go triggerWebhook(webhook.Url, "application/json", responseStruct)
+			}
+
+		}
+
+	}
+
+	return nil
+}
+
+//todo look at this method again, might bee a better way to get/return codes
+
+// Status returns a code representing the status of the firestore client,
+func (webhooks *firestoreStorage) Status() codes.Code {
+	iter := webhooks.fireStoreClient.Collection(collectionName).Documents(webhooks.ctx)
+	defer iter.Stop()
+	doc, err := iter.Next()
+	if err != nil {
+		return status.Code(err)
+	}
+	if doc == nil {
+		return codes.NotFound
+	}
+	return codes.OK
+}
+
+//todo This might want to be changed later as it can be expensive to read every document just to count them.
+//todo alternative solutions: store a counter in the database
+
+// CountWebhooks is a method that counts the amount of webhooks in the collection. it does this by counting the amount
+// of Documents
+func (webhooks *firestoreStorage) CountWebHooks() (int, error) {
+	iter := webhooks.fireStoreClient.Collection(collectionName).Documents(webhooks.ctx)
+	defer iter.Stop()
+	count := 0
+	for {
+		_, err := iter.Next()
+		if err == iterator.Done {
+			break
+		}
+		if err != nil {
+			log.Println("Failed to iterate: ", err)
+			return -1, fmt.Errorf("failed to connect to firestore or iterate through collection: %v", err)
+		}
+		count = count + 1
+	}
+	return count, nil
+
 }
 
 // Tries to make a new connection to the firestore with credential file and
@@ -181,6 +297,7 @@ func NewWebhookManager() (WebhookManager, error) {
 	return &storage, nil
 }
 
+// convertMapToStruct
 // Converts map to struct, returns error if operation not successful.
 //
 // Example use:
@@ -198,4 +315,37 @@ func convertMapToStruct(m map[string]interface{}, s interface{}) error {
 	}
 	// json to struct
 	return json.Unmarshal(jsonMap, s)
+}
+
+// triggerWebhook
+// triggers a webhook by calling given url.
+// A post method with content and contentType is sent to url.
+func triggerWebhook(url, contentType string, content interface{}) {
+	// converting struct to reader
+	data, err := json.Marshal(content)
+	if err != nil {
+		log.Printf("error when invoking: %s, error: %v", url, err)
+		return
+	}
+
+	// get reader
+	reader := bytes.NewBuffer(data)
+
+	// post request to url
+	res, err := http.Post(url, contentType, reader)
+	if err != nil {
+		log.Printf("error when invoking: %s, error: %v", url, err)
+		return
+	}
+
+	// Read response
+	response, err := io.ReadAll(res.Body)
+	defer res.Body.Close()
+	if err != nil {
+		log.Println("something is wrong with the invocation: ", err)
+		return
+	}
+
+	log.Println("Webhook " + url + " invoked. Received status code " +
+		strconv.Itoa(res.StatusCode) + " and body: " + string(response))
 }
