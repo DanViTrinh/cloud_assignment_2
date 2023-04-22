@@ -97,9 +97,25 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 // Response:
 //
 //	to be decided
-func deleteWebhook(w http.ResponseWriter, r *http.Request,
-	webhooks utils.WebhookManager) {
+func deleteWebhook(w http.ResponseWriter, r *http.Request, webhooks utils.WebhookManager) {
+	w.Header().Add("content-type", "application/json")
+	url := r.URL.String()
+	urlSplit := strings.Split(url, "/")
+	id := urlSplit[4]
 
+	if strings.Compare("", id) == 0 {
+		http.Error(w, "Webhook ID is missing", http.StatusBadRequest)
+		return
+	}
+
+	err := webhooks.Remove(id)
+	if err != nil {
+		log.Println("Error when deleting webhook by id: ", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
 }
 
 // Displays registered webhook or webhooks.
@@ -139,12 +155,11 @@ func deleteWebhook(w http.ResponseWriter, r *http.Request,
 //
 // ]
 
-//getWebhooks
-//Gets the webhooks registered in firebase
+// getWebhooks
+// Gets the webhooks registered in firebase
 func getWebhooks(w http.ResponseWriter, r *http.Request,
 	webhooks utils.WebhookManager) {
 	w.Header().Add("content-type", "application/json")
-	//TODO: REMOVE ONLY FOR TESTING webhooks get method.
 	url := r.URL.String()
 	urlSplit := strings.Split(url, "/")
 	id := ""

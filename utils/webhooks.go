@@ -1,7 +1,6 @@
 package utils
 
 import (
-	"assignment2/constants"
 	"assignment2/structs"
 	"bytes"
 	"context"
@@ -21,7 +20,7 @@ import (
 )
 
 // TODO: move consts out
-const collectionName = "webhooks"
+// const collectionName = "webhooks"
 
 // Unified way of accessing webhooks
 type WebhookManager interface {
@@ -39,13 +38,14 @@ type WebhookManager interface {
 type firestoreStorage struct {
 	fireStoreClient *firestore.Client
 	ctx             context.Context
+	collectionName  string
 }
 
 // Add a webhook to firestoreStorage, returns the id if successful.
 // Empty string and error if the operation was not successful.
 func (webhooks *firestoreStorage) Add(webhook structs.StoredWebhook) (string, error) {
 	// omits the write time
-	id, _, err := webhooks.fireStoreClient.Collection(collectionName).
+	id, _, err := webhooks.fireStoreClient.Collection(webhooks.collectionName).
 		Add(webhooks.ctx, webhook)
 	if err != nil {
 		return "", err
@@ -78,7 +78,7 @@ func (webhooks *firestoreStorage) Add(webhook structs.StoredWebhook) (string, er
 //	display webhook
 func (webhooks *firestoreStorage) Get(id string) (structs.DisplayedWebhook, error, bool) {
 
-	res := webhooks.fireStoreClient.Collection(collectionName).Doc(id)
+	res := webhooks.fireStoreClient.Collection(webhooks.collectionName).Doc(id)
 
 	doc, err := res.Get(webhooks.ctx)
 
@@ -123,7 +123,7 @@ func (webhooks *firestoreStorage) GetAll() ([]structs.DisplayedWebhook, error) {
 
 	// TODO: use get all instead of this slow method.
 
-	iter := webhooks.fireStoreClient.Collection(collectionName).Documents(webhooks.ctx)
+	iter := webhooks.fireStoreClient.Collection(webhooks.collectionName).Documents(webhooks.ctx)
 	defer iter.Stop()
 
 	foundWebhooks := []structs.DisplayedWebhook{}
@@ -168,7 +168,7 @@ func (webhooks *firestoreStorage) Close() error {
 // Returns error if the operation failed.
 // Does not return error if the id was not found or the operation succeeded.
 func (webhooks *firestoreStorage) Remove(id string) error {
-	_, err := webhooks.fireStoreClient.Collection(collectionName).Doc(id).Delete(webhooks.ctx)
+	_, err := webhooks.fireStoreClient.Collection(webhooks.collectionName).Doc(id).Delete(webhooks.ctx)
 
 	if err != nil {
 		return err
@@ -184,7 +184,7 @@ func (webhooks *firestoreStorage) InvokeCountryEvent(country string) error {
 
 	// TODO: use sql queries instead
 	// TODO: reduce nesting
-	iter := webhooks.fireStoreClient.Collection(collectionName).Documents(webhooks.ctx)
+	iter := webhooks.fireStoreClient.Collection(webhooks.collectionName).Documents(webhooks.ctx)
 	defer iter.Stop()
 
 	/// loop through everything in collection
@@ -237,7 +237,7 @@ func (webhooks *firestoreStorage) InvokeCountryEvent(country string) error {
 
 // Status returns a code representing the status of the firestore client,
 func (webhooks *firestoreStorage) Status() codes.Code {
-	iter := webhooks.fireStoreClient.Collection(collectionName).Documents(webhooks.ctx)
+	iter := webhooks.fireStoreClient.Collection(webhooks.collectionName).Documents(webhooks.ctx)
 	defer iter.Stop()
 	doc, err := iter.Next()
 	if err != nil {
@@ -255,7 +255,7 @@ func (webhooks *firestoreStorage) Status() codes.Code {
 // CountWebhooks is a method that counts the amount of webhooks in the collection. it does this by counting the amount
 // of Documents
 func (webhooks *firestoreStorage) CountWebHooks() (int, error) {
-	iter := webhooks.fireStoreClient.Collection(collectionName).Documents(webhooks.ctx)
+	iter := webhooks.fireStoreClient.Collection(webhooks.collectionName).Documents(webhooks.ctx)
 	defer iter.Stop()
 	count := 0
 	for {
@@ -276,13 +276,14 @@ func (webhooks *firestoreStorage) CountWebHooks() (int, error) {
 // Tries to make a new connection to the firestore with credential file and
 // returns WebhooksStorage pointer if successful.
 // error is returned otherwise.
-func NewWebhookManager() (WebhookManager, error) {
+func NewWebhookManager(authenticationFilePath ,collectionName string) (WebhookManager, error) {
 
 	storage := firestoreStorage{}
 	storage.ctx = context.Background()
+	storage.collectionName = collectionName
 
 	// Loading credential file that is downloaded from firestore
-	sa := option.WithCredentialsFile(constants.FIRESTORE_AUTHENTICATION_PATH)
+	sa := option.WithCredentialsFile(authenticationFilePath)
 	app, err := firebase.NewApp(storage.ctx, nil, sa)
 	if err != nil {
 		return nil, fmt.Errorf("error initializing app from firestore: %v", err)
