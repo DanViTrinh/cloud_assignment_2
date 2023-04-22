@@ -8,6 +8,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"strings"
 )
 
 //TODO: clean up documentation
@@ -16,11 +17,10 @@ import (
 // Returns a handler function.
 // Used for passing down webhookStorage
 func NotificationHandler(webhooks utils.WebhookManager) func(http.ResponseWriter, *http.Request) {
-
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
-			viewRegisteredWebhooks(w, r, webhooks)
+			getWebhooks(w, r, webhooks)
 		case http.MethodPost:
 			registerWebhook(w, r, webhooks)
 		case http.MethodDelete:
@@ -81,7 +81,11 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 
 	w.Header().Set("content-type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-	fmt.Fprint(w, string(encodedWebhook))
+	_, err = fmt.Fprint(w, string(encodedWebhook))
+	if err != nil {
+		log.Println("Error using fmt.Fprint function: ", err.Error())
+		http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
+	}
 }
 
 // Delete a webhook with id of webhook
@@ -134,50 +138,47 @@ func deleteWebhook(w http.ResponseWriter, r *http.Request,
 //	...
 //
 // ]
-func viewRegisteredWebhooks(w http.ResponseWriter, r *http.Request,
+
+//getWebhooks
+//Gets the webhooks registered in firebase
+func getWebhooks(w http.ResponseWriter, r *http.Request,
 	webhooks utils.WebhookManager) {
-	//TODO: REMOVE ONLY FOR TESTING webhooks get method.
-	// id := "0HwUQM0i1tXLneQdDPzJ"
-	// webhook, err, ok := webhooks.Get(id)
-
-	// if err != nil {
-	// 	log.Println(err)
-	// 	if !ok {
-	// 		// handle no webhooks found
-	// 		http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
-	// 		return
-	// 	}
-	// 	//handle general error
-	// 	http.Error(w, http.StatusText(http.StatusInternalServerError),
-	// 		http.StatusInternalServerError)
-	// 	return
-	// }
-
-	// w.Header().Add("content-type", "application/json")
-	// enc := json.NewEncoder(w)
-
-	// err = enc.Encode(webhook)
-	// if err != nil {
-	// 	log.Println(err)
-	// 	http.Error(w, http.StatusText(http.StatusInternalServerError),
-	// 		http.StatusInternalServerError)
-	// 	return
-	// }
-
-	// TODO: REMOVE ONLY FOR TESTING webhooks GetAll method
-	webhooksFound, err := webhooks.GetAll()
-	if err != nil {
-		log.Println(err)
-	}
 	w.Header().Add("content-type", "application/json")
-	enc := json.NewEncoder(w)
+	//TODO: REMOVE ONLY FOR TESTING webhooks get method.
+	url := r.URL.String()
+	urlSplit := strings.Split(url, "/")
+	id := urlSplit[4]
 
+	webhooksFound := make([]structs.DisplayedWebhook, 0)
+	var err error
+
+	if strings.Compare("", id) != 0 {
+		webhook, err, notOk := webhooks.Get(id)
+		if err != nil {
+			if notOk {
+				log.Println("Error when getting webhook by id: ", err)
+				http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+				return
+			}
+		} else {
+			webhooksFound = append(webhooksFound, webhook)
+		}
+	} else {
+
+		// TODO: REMOVE ONLY FOR TESTING webhooks GetAll method
+		webhooksFound, err = webhooks.GetAll()
+		if err != nil {
+			log.Println(err)
+		}
+	}
+
+	enc := json.NewEncoder(w)
 	err = enc.Encode(webhooksFound)
+
 	if err != nil {
 		log.Println(err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError),
 			http.StatusInternalServerError)
 		return
 	}
-
 }
