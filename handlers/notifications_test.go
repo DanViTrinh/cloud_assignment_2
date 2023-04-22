@@ -18,7 +18,7 @@ func TestHttpNotificationsGet(t *testing.T) {
 	webhooks, err := utils.NewWebhookManager("../" + constants.FIRESTORE_AUTHENTICATION_PATH)
 
 	if err != nil {
-		t.Fatal("Failed to initialise webhooks", err.Error())
+		t.Fatal("Failed to initialize webhooks", err.Error())
 	}
 
 	// Retrieve notification handler with webhooks manager
@@ -49,6 +49,14 @@ func TestHttpNotificationsGet(t *testing.T) {
 	if err != nil {
 		t.Fatal("Failed to add webhook for testing", err.Error())
 	}
+
+	// Remove the test webhook
+	defer func() {
+		err := webhooks.Remove(webhookId)
+		if err != nil {
+			t.Fatal("Failed to remove test webhook")
+		}
+	}()
 
 	// Retrieves server response from get request
 	res, err := client.Get(server.URL + NOTIFICATIONS_ENDPOINT_PATH + "/" + webhookId)
