@@ -5,13 +5,14 @@ import (
 	"assignment2/structs"
 	"assignment2/utils"
 	"encoding/json"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 )
 
 // TestHttpNotificationsGet
-// Testing get single webhook 
+// Testing get single webhook
 func TestHttpNotificationsGet(t *testing.T) {
 	// Initialise real webhooks manager
 	webhooks, err := utils.NewWebhookManager("../" + constants.FIRESTORE_AUTHENTICATION_PATH)
@@ -56,30 +57,35 @@ func TestHttpNotificationsGet(t *testing.T) {
 	}
 
 	// Decode response
-	foundWebhook := structs.DisplayedWebhook{}
-	err2 := json.NewDecoder(res.Body).Decode(&foundWebhook)
+	foundWebhooks := []structs.DisplayedWebhook{}
+	err2 := json.NewDecoder(res.Body).Decode(&foundWebhooks)
 	if err2 != nil {
 		t.Fatal("Error during decoding of response:", err2.Error())
 	}
 
 	// check if the return webhook is valid
-	if foundWebhook.WebHookId != webhookId {
-		t.Errorf("Mismatched webhook returned, want: %v, got: %v",
-			webhookId, foundWebhook.WebHookId)
+	// check if the length is correct
+	if len(foundWebhooks) != 1 {
+		log.Fatal("Incorrect amount of webhooks returned")
 	}
 
-	if foundWebhook.Calls != testWebhook.Calls {
+	if foundWebhooks[0].WebHookId != webhookId {
 		t.Errorf("Mismatched webhook returned, want: %v, got: %v",
-			testWebhook.Calls, foundWebhook.Calls)
+			webhookId, foundWebhooks[0].WebHookId)
 	}
 
-	if foundWebhook.Url != testWebhook.Url {
+	if foundWebhooks[0].Calls != testWebhook.Calls {
 		t.Errorf("Mismatched webhook returned, want: %v, got: %v",
-			testWebhook.Url, foundWebhook.Url)
+			testWebhook.Calls, foundWebhooks[0].Calls)
 	}
 
-	if foundWebhook.Country != testWebhook.Country {
+	if foundWebhooks[0].Url != testWebhook.Url {
 		t.Errorf("Mismatched webhook returned, want: %v, got: %v",
-			testWebhook.Country, foundWebhook.Country)
+			testWebhook.Url, foundWebhooks[0].Url)
+	}
+
+	if foundWebhooks[0].Country != testWebhook.Country {
+		t.Errorf("Mismatched webhook returned, want: %v, got: %v",
+			testWebhook.Country, foundWebhooks[0].Country)
 	}
 }
