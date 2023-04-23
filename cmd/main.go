@@ -35,13 +35,6 @@ func main() {
 		return handlers.VERSION_NUMBER
 	}
 
-	//The handlers used in this application
-	http.HandleFunc(handlers.STATUS_ENDPOINT_PATH, handlers.StatusHandler(
-		getEndpoint, getTime, getWebhooks, getVersion))
-	http.HandleFunc(handlers.CURRENT_ENDPOINT_PATH, handlers.CurrentRenewablesHandler(
-		getEndpoint))
-	http.HandleFunc(handlers.HISTORY_ENDPOINT_PATH, handlers.HistoryRenewablesHandler)
-
 	// Initialises firestore database for webhooks
 	firestoreAuthenticationFile := "./" + constants.FIRESTORE_AUTHENTICATION_PATH
 	webhooks, err := utils.NewWebhookManager(firestoreAuthenticationFile,
@@ -60,6 +53,13 @@ func main() {
 			log.Fatal("Failed to close firebase client", err)
 		}
 	}()
+
+	//The handlers used in this application
+	http.HandleFunc(handlers.STATUS_ENDPOINT_PATH, handlers.StatusHandler(
+		getEndpoint, getTime, getWebhooks, getVersion))
+	http.HandleFunc(handlers.CURRENT_ENDPOINT_PATH, handlers.CurrentRenewablesHandler(
+		getEndpoint))
+	http.HandleFunc(handlers.HISTORY_ENDPOINT_PATH, handlers.HistoryRenewablesHandler(webhooks))
 
 	http.HandleFunc(handlers.NOTIFICATIONS_ENDPOINT_PATH,
 		handlers.NotificationHandler(webhooks))

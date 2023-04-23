@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"assignment2/constants"
 	"assignment2/structs"
 	"assignment2/utils"
 	"encoding/json"
@@ -187,8 +188,13 @@ func Test_HistoryRenewablesHandlerForCountries(t *testing.T) {
 		t.Fatal("Loading of data failed", err.Error())
 	}
 	sweden := countries["SWE"]
-	handler := HistoryRenewablesHandler
 
+	webhooks, err := utils.NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
+	if err != nil {
+		t.Fatal(err.Error())
+		return
+	}
+	handler := HistoryRenewablesHandler(webhooks)
 	server := httptest.NewServer(http.HandlerFunc(handler))
 
 	defer server.Close()
@@ -257,7 +263,8 @@ func TestHistoryRenewablesHandlerForAverage(t *testing.T) {
 		t.Fatal("Loading of data failed", err.Error())
 	}
 	handler := HistoryRenewablesHandler
-	server := httptest.NewServer(http.HandlerFunc(handler))
+	webhooks, err := utils.NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
+	server := httptest.NewServer(http.HandlerFunc(handler(webhooks)))
 	defer server.Close()
 	tests := []struct {
 		name     string
