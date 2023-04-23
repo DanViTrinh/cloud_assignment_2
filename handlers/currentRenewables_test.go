@@ -2,6 +2,9 @@ package handlers
 
 import (
 	"assignment2/structs"
+	"assignment2/utils"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"testing"
 )
@@ -196,8 +199,16 @@ func Test_searchForBorderingCountriesAPI(t *testing.T) {
 
 */
 
-/**
 func Test_searchForCountryAPI(t *testing.T) {
+	case1 := []structs.BorderCountry{
+		{
+			Name:    structs.Name{Name: "Norway"},
+			Borders: []string{"FIN", "SWE", "RUS"},
+			Isocode: "NO",
+		},
+	}
+	mockHttpGet := utils.StubRestCountriesGet(case1)
+	w := httptest.NewRecorder()
 	type args struct {
 		country string
 		w       http.ResponseWriter
@@ -208,7 +219,15 @@ func Test_searchForCountryAPI(t *testing.T) {
 		args args
 		want []structs.BorderCountry
 	}{
-		// TODO: Add test cases.
+		{
+			name: "Test search for country by name",
+			args: args{
+				country: "Norway",
+				w:       w,
+				httpGet: mockHttpGet,
+			},
+			want: case1,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -218,4 +237,3 @@ func Test_searchForCountryAPI(t *testing.T) {
 		})
 	}
 }
-*/
