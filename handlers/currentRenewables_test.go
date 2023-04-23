@@ -209,20 +209,26 @@ func Test_searchForCountryAPI(t *testing.T) {
 	}
 	mockHttpGet := utils.StubRestCountriesGet(case1)
 	w := httptest.NewRecorder()
+	handler := CurrentRenewablesHandler(utils.StubRestCountriesGet(case1))
+	server := httptest.NewServer(http.HandlerFunc(handler))
+	defer server.Close()
 	type args struct {
 		country string
+		request string
 		w       http.ResponseWriter
 		httpGet HttpGetFunc
 	}
 	tests := []struct {
-		name string
-		args args
-		want []structs.BorderCountry
+		name    string
+		request string
+		args    args
+		want    []structs.BorderCountry
 	}{
 		{
 			name: "Test search for country by name",
 			args: args{
 				country: "Norway",
+				request: server.URL + REST_COUNTRIES_PATH_NAME + "Norway",
 				w:       w,
 				httpGet: mockHttpGet,
 			},
