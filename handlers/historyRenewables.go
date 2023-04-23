@@ -15,18 +15,20 @@ import (
 const BEGINING_DEFAULT = -1
 const END_DEFAULT = math.MaxInt
 
-func HistoryRenewablesHandler(w http.ResponseWriter, r *http.Request) {
-	switch r.Method {
-	case http.MethodGet:
-		histHandlerGet(w, r)
-	default:
-		log.Println("No implementation for method " + r.Method)
-		http.Error(w, http.StatusText(http.StatusNotImplemented),
-			http.StatusNotImplemented)
+func HistoryRenewablesHandler(webhooks utils.WebhookManager) func(w http.ResponseWriter, r *http.Request) {
+	return func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			histHandlerGet(w, r, webhooks)
+		default:
+			log.Println("No implementation for method " + r.Method)
+			http.Error(w, http.StatusText(http.StatusNotImplemented),
+				http.StatusNotImplemented)
+		}
 	}
 }
 
-func histHandlerGet(w http.ResponseWriter, r *http.Request) {
+func histHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.WebhookManager) {
 	urlinfo := strings.Split(strings.TrimSuffix(r.URL.Path, "/"), "/")
 	countrystr := ""
 	//checks if a country is specified on the path
@@ -62,17 +64,20 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request) {
 		tmp := countiresData[countrystr]
 		//filters for any date specifiers.
 		tmp = GetRecordsBetweenDates(&tmp, begin, end)
+
+		//TODO CHECK IF ERROR HANDLING OF THIS IS NECESSARY
+		go webhooks.InvokeCountryEvent(countrystr)
 		//Put output into output array
 		for _, v := range tmp {
 			output = append(output, v)
 		}
 	} else {
+		//TODO maybe add invocations for all countries here or something idk
 		for _, v := range CalculateAverageForEach(&countiresData, begin, end) {
 			output = append(output, v)
 		}
 	}
 	//sorts list if specified
-	log.Println(sortbyValue)
 	if sortbyValue {
 		sortByValue(&output)
 	}

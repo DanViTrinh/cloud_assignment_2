@@ -101,7 +101,10 @@ func deleteWebhook(w http.ResponseWriter, r *http.Request, webhooks utils.Webhoo
 	w.Header().Add("content-type", "application/json")
 	url := r.URL.String()
 	urlSplit := strings.Split(url, "/")
-	id := urlSplit[4]
+	id := ""
+	if len(urlSplit) > 4 {
+		id = urlSplit[4]
+	}
 
 	if strings.Compare("", id) == 0 {
 		http.Error(w, "Webhook ID is missing", http.StatusBadRequest)
@@ -182,8 +185,6 @@ func getWebhooks(w http.ResponseWriter, r *http.Request,
 			webhooksFound = append(webhooksFound, webhook)
 		}
 	} else {
-
-		// TODO: REMOVE ONLY FOR TESTING webhooks GetAll method
 		webhooksFound, err = webhooks.GetAll()
 		if err != nil {
 			log.Println(err)

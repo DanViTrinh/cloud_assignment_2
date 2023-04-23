@@ -4,6 +4,7 @@ import (
 	"assignment2/structs"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -22,8 +23,8 @@ func ArrayToHttpResp(array interface{}, statusCode int) (*http.Response, error) 
 		Body:       io.NopCloser(buf)}, nil
 }
 
-//StubRestCountriesGet a method that takes an array with countries and returns
-//a method stubs the restCountriesAPI
+// StubRestCountriesGet a method that takes an array with countries and returns
+// a method stubs the restCountriesAPI
 func StubRestCountriesGet(data []structs.BorderCountry) func(url string) (*http.Response, error) {
 	return func(url string) (*http.Response, error) {
 		var countries []structs.BorderCountry
@@ -35,6 +36,9 @@ func StubRestCountriesGet(data []structs.BorderCountry) func(url string) (*http.
 
 		} else if endpoint == "name" {
 			countries = getCountryByName(&data, query)
+		}
+		if len(countries) == 0 {
+			return nil, errors.New("NOTHING FOUND")
 		}
 		return ArrayToHttpResp(countries, http.StatusOK)
 	}

@@ -4,6 +4,7 @@ import (
 	"assignment2/structs"
 	"assignment2/utils"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"testing"
 )
@@ -216,19 +217,41 @@ func Test_searchForBorderingCountriesAPI(t *testing.T) {
 
 */
 
-/**
 func Test_searchForCountryAPI(t *testing.T) {
+	case1 := []structs.BorderCountry{
+		{
+			Name:    structs.Name{Name: "Norway"},
+			Borders: []string{"FIN", "SWE", "RUS"},
+			Isocode: "NO",
+		},
+	}
+	mockHttpGet := utils.StubRestCountriesGet(case1)
+	w := httptest.NewRecorder()
+	handler := CurrentRenewablesHandler(utils.StubRestCountriesGet(case1))
+	server := httptest.NewServer(http.HandlerFunc(handler))
+	defer server.Close()
 	type args struct {
 		country string
+		request string
 		w       http.ResponseWriter
 		httpGet HttpGetFunc
 	}
 	tests := []struct {
-		name string
-		args args
-		want []structs.BorderCountry
+		name    string
+		request string
+		args    args
+		want    []structs.BorderCountry
 	}{
-		// TODO: Add test cases.
+		{
+			name: "Test search for country by name",
+			args: args{
+				country: "Norway",
+				request: server.URL + REST_COUNTRIES_PATH_NAME + "Norway",
+				w:       w,
+				httpGet: mockHttpGet,
+			},
+			want: case1,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -238,4 +261,3 @@ func Test_searchForCountryAPI(t *testing.T) {
 		})
 	}
 }
-*/
