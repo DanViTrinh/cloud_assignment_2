@@ -43,7 +43,7 @@ func main() {
 	http.HandleFunc(handlers.HISTORY_ENDPOINT_PATH, handlers.HistoryRenewablesHandler)
 
 	// Initialises firestore database for webhooks
-	webhooks, err := utils.NewWebhookManager("../" + constants.FIRESTORE_AUTHENTICATION_PATH,
+	webhooks, err := utils.NewWebhookManager("./" + constants.FIRESTORE_AUTHENTICATION_PATH,
 		constants.COLLECTION_NAME)
 
 	// Service shuts down if firestore fails.
