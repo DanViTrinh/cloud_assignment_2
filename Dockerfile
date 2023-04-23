@@ -1,4 +1,4 @@
-FROM golang:1.18 as builder
+FROM golang:1.20 as builder
 
 LABEL maintainer="danvt@ntnu.no"
 LABEL stage=builder
@@ -18,15 +18,15 @@ COPY ./go.mod /go/src/app/go.mod
 COPY ./go.sum /go/src/app/go.sum
 
 # Set up execution environment in container's GOPATH
-WORKDIR /go/src/app/cmd
+WORKDIR /go/src/app
 
 # Compile binary
-RUN CGO_ENABLED=0 GOOS=linux go build -a -ldflags '-extldflags "-static"' -o ../executable
+RUN CGO_ENABLED=0 GOOS=linux go build -o executable -C ./cmd -a -ldflags '-extldflags "-static"'
 
 # Define exposed port
 EXPOSE 8080
 
 # Instantiate binary
-ENTRYPOINT ["./../executable"]
+ENTRYPOINT ["./cmd/executable"]
 
 
