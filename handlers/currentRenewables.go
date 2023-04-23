@@ -4,6 +4,7 @@ import (
 	"assignment2/structs"
 	"assignment2/utils"
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -64,10 +65,14 @@ func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetF
 	//Checks if the input matches either a name or a country code in the CSV file before searching.
 	for _, info := range countryInfoSlice {
 		if strings.EqualFold(country, info.Name) || strings.EqualFold(country, info.Code) {
+			//TODO: Maybe use an if else check? As of now, at least one of the following gets to the API will fail.
+			//TODO: Do not know if this is good practice. P.S: This is just a question.
 			get, err := httpGet(urlCountryAlpha)
 			if err == nil && get.StatusCode == http.StatusOK {
 				if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err == nil {
 					return countryInfoFromAPI
+				} else {
+					fmt.Println(err)
 				}
 			}
 			get, err = httpGet(urlCountryName)
@@ -81,6 +86,8 @@ func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetF
 				log.Println("Error when decoding country info into BorderCountry struct")
 				return nil
 			}
+			//TODO: Is a check for zero needed, or is it possible to just return countryInfoFromAPI variable?
+			//TODO: P.S: This is also just a question.
 			if len(countryInfoFromAPI) == 0 {
 				return []structs.BorderCountry{}
 			}
@@ -132,6 +139,7 @@ func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter, 
 	var countryInfoFromCSV []structs.CountryInfo
 	countryInfoSlice, err := utils.UnwrapCSVData()
 	if err != nil {
+		//TODO: Missing an error message?
 		return nil
 	}
 	for _, countries := range neighbourInfoFromAPI {
