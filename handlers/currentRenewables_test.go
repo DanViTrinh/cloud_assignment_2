@@ -90,14 +90,26 @@ func TestSearchForAllCountriesCSV(t *testing.T) {
 	}
 }
 
-/*
+func borderingCountriesNorway() func(url string) (*http.Response, error) {
+	borderingCountryInfoStruct := []structs.BorderCountry{
+		{Name: structs.Name{Name: "Norway"}, Borders: []string{"FIN", "SWE", "RUS"}, Isocode: "NOR"},
+		{Name: structs.Name{Name: "Finland"}, Borders: []string{"NOR", "SWE", "RUS"}, Isocode: "FIN"},
+		{Name: structs.Name{Name: "Sweden"}, Borders: []string{"FIN", "NOR"}, Isocode: "SWE"},
+		{Name: structs.Name{Name: "Russia"}, Borders: []string{"AZE", "BLR", "CHN", "EST", "FIN", "GEO", "KAZ", "PRK", "LVA", "LTU", "MNG", "NOR", "POL", "UKR"}, Isocode: "RUS"},
+	}
+	return utils.StubRestCountriesGet(borderingCountryInfoStruct)
+
+	//return utils.StubRestCountriesGet(borderingCountryInfoStruct)
+}
+
 func Test_borderingCountriesInfoCSV(t *testing.T) {
 	caseNor := []structs.CountryInfo{
 		{Name: "Norway", Code: "NOR", Year: 2021, Renewable: float64(71.55836486816406)},
-		{Name: "Sweden", Code: "NOR", Year: 2021, Renewable: float64(71.55836486816406)},
-		{Name: "Finland", Code: "NOR", Year: 2021, Renewable: float64(71.55836486816406)},
-		{Name: "Russia", Code: "NOR", Year: 2021, Renewable: float64(71.55836486816406)},
+		{Name: "Finland", Code: "FIN", Year: 2021, Renewable: float64(34.611289978027344)},
+		{Name: "Sweden", Code: "SWE", Year: 2021, Renewable: float64(50.924007415771484)},
+		{Name: "Russia", Code: "RUS", Year: 2021, Renewable: float64(6.620289325714111)},
 	}
+	//var respWriter http.ResponseWriter
 	type args struct {
 		country string
 		year    int
@@ -109,8 +121,17 @@ func Test_borderingCountriesInfoCSV(t *testing.T) {
 		args args
 		want []structs.CountryInfo
 	}{
-		// TODO: Add test cases.
-	}
+		{
+			name: "Testing Norway with code",
+			args: args{
+				year:    2021,
+				country: "NOR",
+				//w:       respWriter,
+				httpGet: borderingCountriesNorway(),
+			},
+			want: caseNor,
+		}}
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := borderingCountriesInfoCSV(tt.args.country, tt.args.year, tt.args.w, tt.args.httpGet); !reflect.DeepEqual(got, tt.want) {
@@ -119,7 +140,6 @@ func Test_borderingCountriesInfoCSV(t *testing.T) {
 		})
 	}
 }
-*/
 
 func Test_findMax(t *testing.T) {
 	tests := []struct {
@@ -146,7 +166,6 @@ func Test_findMax(t *testing.T) {
 	}
 }
 
-/**
 func Test_getBoolQueryParam(t *testing.T) {
 	type args struct {
 		r         *http.Request
@@ -173,7 +192,6 @@ func Test_getBoolQueryParam(t *testing.T) {
 		})
 	}
 }
-*/
 
 /**
 func Test_searchForBorderingCountriesAPI(t *testing.T) {
