@@ -15,6 +15,12 @@ func (cache *NeighbourCountryCache) GetNeighbourCountries(alpha3code string) str
 }
 
 func (cache *NeighbourCountryCache) AddNeighbourCountries(boderCountry structs.BorderCountry) error {
+	// ? IS THIS STORING TOO MUCH DATA
+	err := cache.storage.Set(boderCountry, boderCountry.Isocode)
+	if err != nil {
+		return fmt.Errorf("failed to add neibhour country to cache: %v", err)
+	}
+
 	return nil
 }
 
