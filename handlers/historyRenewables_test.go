@@ -171,7 +171,7 @@ func TestCalculateAverageForEach(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			//have to manualy sort lists as iterating over maps do not guarantee order
+			//have to manually sort lists as iterating over maps do not guarantee order
 			got := CalculateAverageForEach(tt.args.countries, tt.args.begin, tt.args.end)
 			sort.Slice(got, func(i, j int) bool { return got[i].Name < got[j].Name })
 			if !reflect.DeepEqual(got, tt.want) {
