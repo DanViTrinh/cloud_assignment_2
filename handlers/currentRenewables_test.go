@@ -5,7 +5,6 @@ import (
 	"assignment2/structs"
 	"assignment2/utils"
 	"encoding/json"
-	"log"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -353,8 +352,6 @@ func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
 			}
 			output := make([]structs.CountryInfo, 0)
 			err = json.NewDecoder(resp.Body).Decode(&output)
-			log.Println(output)
-			log.Println(tt.want)
 			sort.Slice(output, func(i, j int) bool { return output[i].Renewable < output[j].Renewable })
 			sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Renewable < tt.want[j].Renewable })
 			if err != nil {

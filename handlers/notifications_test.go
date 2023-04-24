@@ -4,19 +4,22 @@ import (
 	"assignment2/constants"
 	"assignment2/structs"
 	"assignment2/utils"
+	"bytes"
 	"encoding/json"
+	"io"
 	"log"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 )
 
 // TestHttpNotificationsGet
 // Testing get single webhook
-func TestHttpNotificationsGet(t *testing.T) {
+func Test_HttpNotificationsGet(t *testing.T) {
 	// Initialize real webhooks manager
 	webhooks, err := utils.NewWebhookManager("../"+
-		constants.FIRESTORE_AUTHENTICATION_PATH, constants.COLLECTION_NAME)
+		constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
 
 	if err != nil {
 		t.Fatal("Failed to initialize webhooks", err.Error())
@@ -97,4 +100,97 @@ func TestHttpNotificationsGet(t *testing.T) {
 		t.Errorf("Mismatched webhook returned, want: %v, got: %v",
 			testWebhook.Country, foundWebhooks[0].Country)
 	}
+}
+
+//todo maybe add more cases here
+func Test_registerWebhook(t *testing.T) {
+	// Initialize real webhooks manager
+	webhooks, err := utils.NewWebhookManager("../"+
+		constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
+
+	if err != nil {
+		t.Fatal("Failed to initialize webhooks", err.Error())
+	}
+
+	// Retrieve notification handler with webhooks manager
+	handler := NotificationHandler(webhooks)
+
+	// Setup server
+	server := httptest.NewServer(http.HandlerFunc(handler))
+	defer server.Close()
+
+	type arg struct {
+		url         string
+		contenttype string
+		webhook     structs.StoredWebhook
+	}
+	tests := []struct {
+		name string
+		args arg
+		want structs.DisplayedWebhook
+	}{
+		{name: "Basic test",
+			args: arg{
+				url:         server.URL + NOTIFICATIONS_ENDPOINT_PATH,
+				contenttype: "application/json",
+				webhook: structs.StoredWebhook{
+					Url:          "something.something",
+					Country:      "NOR",
+					Calls:        1,
+					CurrentCalls: 0,
+				},
+			},
+			want: structs.DisplayedWebhook{
+				WebHookId: "",
+				Url:       "something.something",
+				Country:   "NOR",
+				Calls:     1,
+			}},
+	}
+	//runs the test case
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client := http.Client{}
+			//create a byte array of the webhook
+			buff := new(bytes.Buffer)
+			err := json.NewEncoder(buff).Encode(tt.args.webhook)
+			if err != nil {
+				t.Fatal(err.Error())
+			}
+			//post the webhook to the server
+			resp, err := client.Post(tt.args.url, tt.args.contenttype, io.NopCloser(buff))
+			if err != nil {
+				t.Fatal("Post request to URL failed:", err.Error())
+			}
+
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				t.Fatal(err.Error())
+			}
+			//read the response body and parse the id string
+			output := make(map[string]string)
+			err = json.Unmarshal(body, &output)
+			if err != nil {
+				t.Fatal(err.Error())
+			}
+			defer func() {
+				err := webhooks.Remove(output["webhook_id"])
+				if err != nil {
+					log.Println(err.Error())
+				}
+			}()
+
+			//get the webhook that was posted from the database
+			webhook, err, _ := webhooks.Get(output["webhook_id"])
+			if err != nil {
+				t.Fatal(err.Error())
+			}
+			//assign the generated id to the test object to allow for deep equals check
+			tt.want.WebHookId = output["webhook_id"]
+			if !reflect.DeepEqual(tt.want, webhook) {
+				t.Errorf("Notification webhook post = %v,\n want %v", webhook, tt.want)
+			}
+		})
+	}
+
 }
