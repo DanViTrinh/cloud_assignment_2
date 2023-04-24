@@ -8,6 +8,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 )
 
@@ -50,11 +51,31 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 
 	var webhook structs.StoredWebhook
 
+	// TODO :check length of body
 	err = json.Unmarshal(body, &webhook)
 
 	if err != nil {
 		log.Println("An error occurred when marshalling webhook: ", err.Error())
 		http.Error(w, "Invalid webhook body", http.StatusBadRequest)
+		return
+	}
+
+	// check if the correct struct is given
+	// note that country is not checked this is because country can be empty
+	// check if the right amount of calls is given
+	if webhook.Calls < 1 {
+		errorMsg := "invalid webhook body: need more than 1 in field call, got:" +
+			strconv.Itoa(webhook.Calls)
+		log.Println(errorMsg)
+		http.Error(w, errorMsg, http.StatusBadRequest)
+		return
+	}
+
+	// check if url is given
+	if len(webhook.Url) == 0 {
+		errorMsg := "no webhook url given"
+		log.Println(errorMsg)
+		http.Error(w, errorMsg, http.StatusBadRequest)
 		return
 	}
 
