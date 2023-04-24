@@ -1,0 +1,30 @@
+package utils
+
+import (
+	"assignment2/structs"
+	"fmt"
+)
+
+type NeighbourCountryCache struct {
+	storage Storage
+}
+
+func (cache *NeighbourCountryCache) GetNeighbourCountries(alpha3code string) structs.BorderCountry {
+
+	return structs.BorderCountry{}
+}
+
+func (cache *NeighbourCountryCache) AddNeighbourCountries(boderCountry structs.BorderCountry) error {
+	return nil
+}
+
+func GetFirestoreNeighbourCountryCache(authenticationFilePath, cacheCollectionName string) (*NeighbourCountryCache, error) {
+	storage, err := InitFirestoreCollection(authenticationFilePath, cacheCollectionName)
+	if err != nil {
+		return nil, fmt.Errorf("error initializing country cache: %v", err)
+	}
+
+	cache := NeighbourCountryCache{storage}
+
+	return &cache, nil
+}
