@@ -62,10 +62,13 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 
 	// check if the correct struct is given
 	// note that country is not checked this is because country can be empty
+
 	// check if the right amount of calls is given
 	if webhook.Calls < 1 {
-		errorMsg := "invalid webhook body: need more than 1 in field call, got:" +
+		errorMsg := "invalid webhook body:" +
+			"need a value of 1 or more in field call, got:" +
 			strconv.Itoa(webhook.Calls)
+
 		log.Println(errorMsg)
 		http.Error(w, errorMsg, http.StatusBadRequest)
 		return
