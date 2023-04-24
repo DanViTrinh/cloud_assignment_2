@@ -74,6 +74,9 @@ func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetF
 			}
 		}
 	}
+	if len(countryInfoFromAPI) == 0 {
+		return []structs.BorderCountry{}
+	}
 	return countryInfoFromAPI
 }
 
@@ -120,7 +123,6 @@ func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter, 
 	var countryInfoFromCSV []structs.CountryInfo
 	countryInfoSlice, err := utils.UnwrapCSVData()
 	if err != nil {
-		//TODO: Missing an error message?
 		return nil
 	}
 	for _, countries := range neighbourInfoFromAPI {

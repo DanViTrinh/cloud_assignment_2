@@ -66,7 +66,7 @@ func TestCurrentRenewablesHandler(t *testing.T) {
 			} else if resp.StatusCode != http.StatusOK {
 				t.Fatal("Status code from client.Get() is not 200. Status code is: ", resp.StatusCode)
 			}
-			countryInfo := []structs.CountryInfo{}
+			var countryInfo []structs.CountryInfo
 			err = json.NewDecoder(resp.Body).Decode(&countryInfo)
 			if err != nil {
 				t.Fatal("Decode body into borderingCountries struct failed:", err.Error())

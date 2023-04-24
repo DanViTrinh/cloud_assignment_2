@@ -66,5 +66,5 @@ func main() {
 		handlers.NotificationHandler(webhooks))
 
 	log.Println("Server starts on port " + port)
-	http.ListenAndServe(":"+port, nil)
+	_ = http.ListenAndServe(":"+port, nil)
 }
