@@ -5,9 +5,11 @@ import (
 	"assignment2/structs"
 	"assignment2/utils"
 	"encoding/json"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"sort"
 	"strings"
 	"testing"
 )
@@ -291,11 +293,21 @@ func Test_searchForCountryAPI(t *testing.T) {
 }
 
 func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
-	case1 := []structs.BorderCountry{
+	countries := []structs.BorderCountry{
 		{
 			Name:    structs.Name{Name: "Norway"},
-			Borders: []string{"FIN", "SWE", "RUS"},
+			Borders: []string{"FIN", "SWE"},
 			Isocode: "NOR",
+		},
+		{
+			Name:    structs.Name{Name: "Sweden"},
+			Borders: []string{"NOR", "FIN"},
+			Isocode: "SWE",
+		},
+		{
+			Name:    structs.Name{Name: "Finland"},
+			Borders: []string{"NOR", "SWE"},
+			Isocode: "FIN",
 		},
 	}
 	webhooks, err := utils.NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
@@ -303,21 +315,33 @@ func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
 		t.Fatal(err.Error())
 		return
 	}
-	w := httptest.NewRecorder()
-	mockHttpGet1 := utils.StubRestCountriesGet(case1)
-	handler := HistoryRenewablesHandler(webhooks)
+	handler := CurrentRenewablesHandler(webhooks, utils.StubRestCountriesGet(countries))
 	server := httptest.NewServer(http.HandlerFunc(handler))
 	defer server.Close()
 
 	tests := []struct {
 		name    string
 		request string
-		want    []structs.BorderCountry
-	}{{
-		name:    "Norway info",
-		request: server.URL + REST_COUNTRIES_PATH_NAME + "nor",
-		want:    case1,
-	},
+		want    []structs.CountryInfo
+	}{
+		{
+			name:    "Norway info",
+			request: server.URL + CURRENT_ENDPOINT_PATH + "nor",
+			want:    []structs.CountryInfo{{Name: "Norway", Code: "NOR", Year: 2021, Renewable: 71.558365}},
+		},
+		{
+			name:    "Sweden info",
+			request: server.URL + CURRENT_ENDPOINT_PATH + "swe",
+			want:    []structs.CountryInfo{{"Sweden", "SWE", 2021, 50.924007}},
+		},
+		{
+			name:    "norway info neighbours",
+			request: server.URL + CURRENT_ENDPOINT_PATH + "nor?neighbours=true",
+			want: []structs.CountryInfo{
+				{Name: "Norway", Code: "NOR", Year: 2021, Renewable: 71.558365},
+				{Name: "Sweden", Code: "SWE", Year: 2021, Renewable: 50.924007},
+				{Name: "Finland", Code: "FIN", Year: 2021, Renewable: 34.61129}},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -329,6 +353,10 @@ func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
 			}
 			output := make([]structs.CountryInfo, 0)
 			err = json.NewDecoder(resp.Body).Decode(&output)
+			log.Println(output)
+			log.Println(tt.want)
+			sort.Slice(output, func(i, j int) bool { return output[i].Renewable < output[j].Renewable })
+			sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Renewable < tt.want[j].Renewable })
 			if err != nil {
 				t.Fatal("Get request to URL failed:", err.Error())
 			}
