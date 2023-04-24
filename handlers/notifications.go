@@ -61,7 +61,6 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 	}
 
 	// check if the correct struct is given
-	// note that country is not checked this is because country can be empty
 
 	// check if the right amount of calls is given
 	if webhook.Calls < 1 {
@@ -77,6 +76,15 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 	// check if url is given
 	if len(webhook.Url) == 0 {
 		errorMsg := "no webhook url given"
+		log.Println(errorMsg)
+		http.Error(w, errorMsg, http.StatusBadRequest)
+		return
+	}
+
+	// check if country is valid
+	// Country can either be 3 letter or not available
+	if len(webhook.Country) != 0 && len(webhook.Country) != 3 {
+		errorMsg := "invalid field country, country can either be empty or in alpha-3 format"
 		log.Println(errorMsg)
 		http.Error(w, errorMsg, http.StatusBadRequest)
 		return
