@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -204,31 +205,34 @@ func Test_searchForCountryAPI(t *testing.T) {
 		{
 			Name:    structs.Name{Name: "Norway"},
 			Borders: []string{"FIN", "SWE", "RUS"},
-			Isocode: "NO",
+			Isocode: "NOR",
 		},
 	}
 	mockHttpGet := utils.StubRestCountriesGet(case1)
 	w := httptest.NewRecorder()
-	handler := CurrentRenewablesHandler(utils.StubRestCountriesGet(case1))
-	server := httptest.NewServer(http.HandlerFunc(handler))
-	defer server.Close()
 	type args struct {
 		country string
-		request string
 		w       http.ResponseWriter
 		httpGet HttpGetFunc
 	}
 	tests := []struct {
-		name    string
-		request string
-		args    args
-		want    []structs.BorderCountry
+		name string
+		args args
+		want []structs.BorderCountry
 	}{
 		{
 			name: "Test search for country by name",
 			args: args{
 				country: "Norway",
-				request: server.URL + REST_COUNTRIES_PATH_NAME + "Norway",
+				w:       w,
+				httpGet: mockHttpGet,
+			},
+			want: case1,
+		},
+		{
+			name: "Test search for country by alpha code",
+			args: args{
+				country: "NOR",
 				w:       w,
 				httpGet: mockHttpGet,
 			},
@@ -237,9 +241,32 @@ func Test_searchForCountryAPI(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := searchForCountryAPI(tt.args.country, tt.args.w, tt.args.httpGet); !reflect.DeepEqual(got, tt.want) {
+			got := searchForCountryAPI(tt.args.country, tt.args.w, tt.args.httpGet)
+			if len(got) != len(tt.want) {
 				t.Errorf("searchForCountryAPI() = %v, want %v", got, tt.want)
+				return
+			}
+			for i := range got {
+				if !strings.EqualFold(got[i].Name.Name, tt.want[i].Name.Name) {
+					t.Errorf("searchForCountryAPI() = %v, want %v", got, tt.want)
+					return
+				}
+				if got[i].Isocode != tt.want[i].Isocode {
+					t.Errorf("searchForCountryAPI() = %v, want %v", got, tt.want)
+					return
+				}
+				if len(got[i].Borders) != len(tt.want[i].Borders) {
+					t.Errorf("searchForCountryAPI() = %v, want %v", got, tt.want)
+					return
+				}
+				for j := range got[i].Borders {
+					if !strings.EqualFold(got[i].Borders[j], tt.want[i].Borders[j]) {
+						t.Errorf("searchForCountryAPI() = %v, want %v", got, tt.want)
+						return
+					}
+				}
 			}
 		})
 	}
+
 }

@@ -38,7 +38,7 @@ func StubRestCountriesGet(data []structs.BorderCountry) func(url string) (*http.
 			countries = getCountryByName(&data, query)
 		}
 		if len(countries) == 0 {
-			return nil, errors.New("NOTHING FOUND")
+			return nil, errors.New("nothing found")
 		}
 		return ArrayToHttpResp(countries, 200)
 	}
