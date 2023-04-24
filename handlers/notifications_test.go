@@ -6,6 +6,8 @@ import (
 	"assignment2/utils"
 	"bytes"
 	"encoding/json"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"io"
 	"log"
 	"net/http"
@@ -191,6 +193,51 @@ func Test_registerWebhook(t *testing.T) {
 				t.Errorf("Notification webhook post = %v,\n want %v", webhook, tt.want)
 			}
 		})
+	}
+
+}
+
+func Test_HttpNotificationsRemove(t *testing.T) {
+	webhooks, err := utils.NewWebhookManager("../"+
+		constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
+	handler := NotificationHandler(webhooks)
+
+	server := httptest.NewServer(http.HandlerFunc(handler))
+	defer server.Close()
+	if err != nil {
+		t.Fatal("Failed to initialize webhooks", err.Error())
+	}
+	//adds the webhook
+	id, err := webhooks.Add(structs.StoredWebhook{
+		Url:          "testtest.test",
+		Country:      "nor",
+		Calls:        1,
+		CurrentCalls: 0,
+	})
+	if err != nil {
+		t.Fatal(err.Error())
+	}
+	//send the delete request to the server for the added webhook
+	log.Println(server.URL + NOTIFICATIONS_ENDPOINT_PATH + "/" + id)
+
+	request, err := http.NewRequest("DELETE", server.URL+NOTIFICATIONS_ENDPOINT_PATH+"/"+id,
+		nil)
+
+	if err != nil {
+		t.Fatal(err.Error())
+	}
+	client := http.Client{}
+	_, err = client.Do(request)
+	if err != nil {
+		t.Fatal(err.Error())
+	}
+	//gets the webhook to check if it is deleted
+	_, err, found := webhooks.Get(id)
+	if status.Code(err) != codes.NotFound {
+		t.Errorf(err.Error())
+	}
+	if found == true {
+		t.Errorf("Found the webhook %v, when it should have been deleted", id)
 	}
 
 }

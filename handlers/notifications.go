@@ -14,7 +14,7 @@ import (
 
 //TODO: clean up documentation
 
-// Handler for registering and viewing webhooks
+// NotificationHandler Handler for registering and viewing webhooks
 // Returns a handler function.
 // Used for passing down webhookStorage
 func NotificationHandler(webhooks utils.WebhookManager) func(http.ResponseWriter, *http.Request) {
