@@ -5,11 +5,9 @@ import (
 	"assignment2/structs"
 	"assignment2/utils"
 	"encoding/json"
-	"log"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
-	"sort"
 	"strings"
 	"testing"
 )
@@ -197,8 +195,32 @@ func Test_getBoolQueryParam(t *testing.T) {
 	}
 }
 
-/**
 func Test_searchForBorderingCountriesAPI(t *testing.T) {
+	case1 := []structs.BorderCountry{
+		{
+			Name:    structs.Name{Name: "Norway"},
+			Borders: []string{"FIN", "SWE", "RUS"},
+			Isocode: "NOR",
+		},
+		{
+			Name:    structs.Name{Name: "Finland"},
+			Borders: []string{"NOR", "SWE", "RUS"},
+			Isocode: "FIN",
+		},
+		{
+			Name:    structs.Name{Name: "Sweden"},
+			Borders: []string{"FIN", "NOR"},
+			Isocode: "SWE",
+		},
+		{
+			Name: structs.Name{Name: "Russia"},
+			Borders: []string{"AZE", "BLR", "CHN", "EST", "FIN", "GEO", "KAZ", "PRK", "LVA",
+				"LTU", "MNG", "NOR", "POL", "UKR"},
+			Isocode: "RUS",
+		},
+	}
+	mockHttpGet := utils.StubRestCountriesGet(case1)
+	w := httptest.NewRecorder()
 	type args struct {
 		country string
 		w       http.ResponseWriter
@@ -209,7 +231,15 @@ func Test_searchForBorderingCountriesAPI(t *testing.T) {
 		args args
 		want []structs.BorderCountry
 	}{
-		// TODO: Add test cases.
+		{
+			name: "Test search for neighbours of Norway",
+			args: args{
+				country: "Norway",
+				w:       w,
+				httpGet: mockHttpGet,
+			},
+			want: case1,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -219,8 +249,6 @@ func Test_searchForBorderingCountriesAPI(t *testing.T) {
 		})
 	}
 }
-
-*/
 
 func Test_searchForCountryAPI(t *testing.T) {
 	case1 := []structs.BorderCountry{
@@ -353,10 +381,6 @@ func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
 			}
 			output := make([]structs.CountryInfo, 0)
 			err = json.NewDecoder(resp.Body).Decode(&output)
-			log.Println(output)
-			log.Println(tt.want)
-			sort.Slice(output, func(i, j int) bool { return output[i].Renewable < output[j].Renewable })
-			sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Renewable < tt.want[j].Renewable })
 			if err != nil {
 				t.Fatal("Get request to URL failed:", err.Error())
 			}
