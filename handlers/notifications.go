@@ -90,6 +90,9 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 		return
 	}
 
+	// Turn country code to uppercase
+	webhook.Country = strings.ToUpper(webhook.Country)
+
 	// anonymous struct
 	idStruct := struct {
 		Id string `json:"webhook_id"`
