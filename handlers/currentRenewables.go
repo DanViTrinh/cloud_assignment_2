@@ -50,9 +50,8 @@ func SearchForAllCountriesCSV(year int, country string) []structs.CountryInfo {
 }
 
 // searchForCountryAPI
-// Uses the parameter input to search for a country in the API using the alpha code url, if
-// unsuccessful, it searches for the country using the country name url.
-// If successful, decode and return.
+// Checks if parameter input matches either a name or an alpha-code of a country in the CSV file.
+// If it does, it searches for the related country in the restcountries API using the alpha-code.
 func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetFunc) []structs.BorderCountry {
 	var countryInfoFromAPI []structs.BorderCountry
 	countryInfoSlice, err := utils.UnwrapCSVData()
