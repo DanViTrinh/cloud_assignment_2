@@ -206,7 +206,7 @@ func (webhooks *firestoreStorage) InvokeCountryEvent(country string) {
 			log.Printf("failed to convert webhook to struct: %v", err)
 		}
 
-		if webhook.Country == strings.ToUpper(country) {
+		if webhook.Country == strings.ToUpper(country) || len(webhook.Country) == 0 {
 			_, err := doc.Ref.Update(webhooks.ctx,
 				[]firestore.Update{{
 					Path: "CurrentCalls", Value: webhook.CurrentCalls + 1}})
