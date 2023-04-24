@@ -57,8 +57,7 @@ func main() {
 	//The handlers used in this application
 	http.HandleFunc(handlers.STATUS_ENDPOINT_PATH, handlers.StatusHandler(
 		getEndpoint, getTime, getWebhooks, getVersion))
-	http.HandleFunc(handlers.CURRENT_ENDPOINT_PATH, handlers.CurrentRenewablesHandler(
-		getEndpoint))
+	http.HandleFunc(handlers.CURRENT_ENDPOINT_PATH, handlers.CurrentRenewablesHandler(webhooks, getEndpoint))
 	http.HandleFunc(handlers.HISTORY_ENDPOINT_PATH, handlers.HistoryRenewablesHandler(webhooks))
 
 	http.HandleFunc(handlers.NOTIFICATIONS_ENDPOINT_PATH,
