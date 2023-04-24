@@ -12,7 +12,7 @@ import (
 // TODO: adapt for webhook use aswell
 // TODO: ? do we even need an interface why not just stick with the struct?
 type Storage interface {
-	Set(structure interface{}) error
+	Set(structure interface{}, id string) error
 	Get(id string) (interface{}, error, bool)
 }
 
@@ -23,11 +23,27 @@ type firestoreCollection struct {
 	collectionName  string
 }
 
-func (collection *firestoreCollection) Set(interface{}) error {
+// Set a new item to the collection with id and a struct.
+// An id is requireed for set. 
+func (collection *firestoreCollection) Set(interface{}, id string) error {
 	return nil
 }
 
-func (collection *firestoreCollection) Get(id string) (interface{}, error, bool)
+// Get from firestore collection with id.
+//
+// Parameters:
+//
+// id - id of item
+//
+// Returns:
+//
+//	interface{} - item
+//	error - if an error occurred while getting the item
+//	bool - 	false if the operation went through, but the item was not found.
+//			otherwise true is returned.
+func (collection *firestoreCollection) Get(id string) (interface{}, error, bool) {
+	return nil, nil, false
+}
 
 func GetFirestoreCollection(authenticationFilePath, collectionName string) (Storage, error) {
 
