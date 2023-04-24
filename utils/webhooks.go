@@ -207,9 +207,12 @@ func (webhooks *firestoreStorage) InvokeCountryEvent(country string) error {
 		}
 
 		if webhook.Country == country {
-			doc.Ref.Update(webhooks.ctx,
+			_, err := doc.Ref.Update(webhooks.ctx,
 				[]firestore.Update{{
 					Path: "CurrentCalls", Value: webhook.CurrentCalls + 1}})
+			if err != nil {
+				return fmt.Errorf("failed to update webhook: %v", err)
+			}
 
 			if (webhook.CurrentCalls+1)%webhook.Calls == 0 {
 				// Trigger webhook
@@ -276,7 +279,7 @@ func (webhooks *firestoreStorage) CountWebHooks() (int, error) {
 // Tries to make a new connection to the firestore with credential file and
 // returns WebhooksStorage pointer if successful.
 // error is returned otherwise.
-func NewWebhookManager(authenticationFilePath ,collectionName string) (WebhookManager, error) {
+func NewWebhookManager(authenticationFilePath, collectionName string) (WebhookManager, error) {
 
 	storage := firestoreStorage{}
 	storage.ctx = context.Background()
