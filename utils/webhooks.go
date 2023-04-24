@@ -214,6 +214,12 @@ func (webhooks *firestoreStorage) InvokeCountryEvent(country string) {
 				log.Printf("failed to update webhook: %v", err)
 			}
 
+			if webhook.Calls < 1 {
+				log.Printf("invalid webhook calls field."+
+					"Value should be nonzero positive, but %d was found.",
+					webhook.Calls)
+			}
+
 			if (webhook.CurrentCalls+1)%webhook.Calls == 0 {
 				// Trigger webhook
 				responseStruct := struct {
