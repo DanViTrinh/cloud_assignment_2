@@ -4,7 +4,6 @@ import (
 	"assignment2/structs"
 	"assignment2/utils"
 	"encoding/json"
-	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -65,14 +64,10 @@ func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetF
 	//Checks if the input matches either a name or a country code in the CSV file before searching.
 	for _, info := range countryInfoSlice {
 		if strings.EqualFold(country, info.Name) || strings.EqualFold(country, info.Code) {
-			//TODO: Maybe use an if else check? As of now, at least one of the following gets to the API will fail.
-			//TODO: Do not know if this is good practice. P.S: This is just a question.
 			get, err := httpGet(urlCountryAlpha)
 			if err == nil && get.StatusCode == http.StatusOK {
 				if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err == nil {
 					return countryInfoFromAPI
-				} else {
-					fmt.Println(err)
 				}
 			}
 			get, err = httpGet(urlCountryName)

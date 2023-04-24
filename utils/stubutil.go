@@ -31,6 +31,9 @@ func StubRestCountriesGet(data []structs.BorderCountry) func(url string) (*http.
 		split := strings.Split(url, "/")
 		endpoint := split[len(split)-2]
 		query := split[len(split)-1]
+		if strings.Contains(query, "?") {
+			query = strings.Split(query, "?")[0]
+		}
 		if endpoint == "alpha" {
 			countries = getCountryByCode(&data, query)
 
@@ -48,7 +51,7 @@ func StubRestCountriesGet(data []structs.BorderCountry) func(url string) (*http.
 func getCountryByCode(countries *[]structs.BorderCountry, query string) []structs.BorderCountry {
 	output := make([]structs.BorderCountry, 0)
 	for _, v := range *countries {
-		if strings.Compare(v.Isocode, query) == 0 {
+		if strings.EqualFold(v.Isocode, query) {
 			output = append(output, v)
 		}
 	}

@@ -3,33 +3,73 @@ package handlers
 import (
 	"assignment2/structs"
 	"assignment2/utils"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"testing"
 )
 
-/*
-	func TestCurrentRenewablesHandler(t *testing.T) {
-		type args struct {
-			httpGet HttpGetFunc
-		}
-		tests := []struct {
-			name string
-			args args
-			want func(w http.ResponseWriter, r *http.Request)
-		}{
-			// TODO: Add test cases.
-		}
-		for _, tt := range tests {
-			t.Run(tt.name, func(t *testing.T) {
-				if got := CurrentRenewablesHandler(tt.args.httpGet); !reflect.DeepEqual(got, tt.want) {
-					t.Errorf("CurrentRenewablesHandler() = %v, want %v", got, tt.want)
-				}
-			})
-		}
+func TestCurrentRenewablesHandler(t *testing.T) {
+	caseNor := []structs.CountryInfo{
+		{Name: "Norway", Code: "NOR", Year: 2021, Renewable: float64(71.55836486816406)},
+		{Name: "Finland", Code: "FIN", Year: 2021, Renewable: float64(34.611289978027344)},
+		{Name: "Sweden", Code: "SWE", Year: 2021, Renewable: float64(50.924007415771484)},
+		{Name: "Russia", Code: "RUS", Year: 2021, Renewable: float64(6.620289325714111)},
+	}
+	norwayOnly := []structs.CountryInfo{
+		{Name: "Norway", Code: "NOR", Year: 2021, Renewable: float64(71.55836486816406)},
+	}
+	handler := CurrentRenewablesHandler
+	server := httptest.NewServer(http.HandlerFunc(handler(borderingCountriesNorway())))
+	defer server.Close()
+
+	client := http.Client{}
+
+	type args struct {
+		url string
 	}
 
+	tests := []struct {
+		name string
+		args args
+		want []structs.CountryInfo
+	}{
+		{
+			name: "Testing Norway's neighbours",
+			args: args{
+				server.URL + "/energy/v1/renewables/current/nor?neighbours=true",
+			},
+			want: caseNor,
+		}, {
+			name: "Testing Norway",
+			args: args{
+				server.URL + "/energy/v1/renewables/current/nor",
+			},
+			want: norwayOnly,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resp, err := client.Get(tt.args.url)
+			if err != nil {
+				t.Fatal("Get request to URL failed:", err.Error())
+			} else if resp.StatusCode != http.StatusOK {
+				t.Fatal("Status code from client.Get() is not 200. Status code is: ", resp.StatusCode)
+			}
+			countryInfo := []structs.CountryInfo{}
+			err = json.NewDecoder(resp.Body).Decode(&countryInfo)
+			if err != nil {
+				t.Fatal("Decode body into borderingCountries struct failed:", err.Error())
+			}
+			if !reflect.DeepEqual(countryInfo, tt.want) {
+				t.Errorf("borderingCountriesInfoCSV() = %v, want %v", countryInfo, tt.want)
+			}
+		})
+	}
+}
+
+/*
 func TestCurrentRenewablesHandlerGet(t *testing.T) {
 	type args struct {
 		w       http.ResponseWriter
