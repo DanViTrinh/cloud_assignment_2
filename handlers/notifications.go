@@ -8,6 +8,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 )
 
@@ -50,6 +51,7 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 
 	var webhook structs.StoredWebhook
 
+	// TODO :check length of body
 	err = json.Unmarshal(body, &webhook)
 
 	if err != nil {
@@ -57,6 +59,39 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 		http.Error(w, "Invalid webhook body", http.StatusBadRequest)
 		return
 	}
+
+	// check if the correct struct is given
+
+	// check if the right amount of calls is given
+	if webhook.Calls < 1 {
+		errorMsg := "invalid webhook body:" +
+			"need a value of 1 or more in field call, got:" +
+			strconv.Itoa(webhook.Calls)
+
+		log.Println(errorMsg)
+		http.Error(w, errorMsg, http.StatusBadRequest)
+		return
+	}
+
+	// check if url is given
+	if len(webhook.Url) == 0 {
+		errorMsg := "no webhook url given"
+		log.Println(errorMsg)
+		http.Error(w, errorMsg, http.StatusBadRequest)
+		return
+	}
+
+	// check if country is valid
+	// Country can either be 3 letter or not available
+	if len(webhook.Country) != 0 && len(webhook.Country) != 3 {
+		errorMsg := "invalid field country, country can either be empty or in alpha-3 format"
+		log.Println(errorMsg)
+		http.Error(w, errorMsg, http.StatusBadRequest)
+		return
+	}
+
+	// Turn country code to uppercase
+	webhook.Country = strings.ToUpper(webhook.Country)
 
 	// anonymous struct
 	idStruct := struct {

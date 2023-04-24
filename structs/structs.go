@@ -50,10 +50,10 @@ type Name struct {
 // Field Calls represents how many times a country has to be called before the
 // webhook invokes.
 type StoredWebhook struct {
-	Url          string `json:"url"`     // url of the client that registered webhook
-	Country      string `json:"country"` // country webhook is registered at
-	Calls        int    `json:"calls"`   // amount of country calls before invocation
-	CurrentCalls int    `json:"-"`       // current amount of calls for country
+	Url          string `json:"url"`               // url of the client that registered webhook
+	Country      string `json:"country,omitempty"` // country webhook is registered at
+	Calls        int    `json:"calls"`             // amount of country calls before invocation
+	CurrentCalls int    `json:"-"`                 // current amount of calls for country
 }
 
 // Same webhook as StoredWebhook except it omits the CurrentCalls field
