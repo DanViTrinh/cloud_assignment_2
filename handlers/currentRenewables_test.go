@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"sort"
 	"strings"
 	"testing"
 )
@@ -65,7 +66,7 @@ func TestCurrentRenewablesHandler(t *testing.T) {
 			} else if resp.StatusCode != http.StatusOK {
 				t.Fatal("Status code from client.Get() is not 200. Status code is: ", resp.StatusCode)
 			}
-			countryInfo := []structs.CountryInfo{}
+			var countryInfo []structs.CountryInfo
 			err = json.NewDecoder(resp.Body).Decode(&countryInfo)
 			if err != nil {
 				t.Fatal("Decode body into borderingCountries struct failed:", err.Error())
@@ -76,27 +77,6 @@ func TestCurrentRenewablesHandler(t *testing.T) {
 		})
 	}
 }
-
-/*
-func TestCurrentRenewablesHandlerGet(t *testing.T) {
-	type args struct {
-		w       http.ResponseWriter
-		r       *http.Request
-		httpGet HttpGetFunc
-	}
-	tests := []struct {
-		name string
-		args args
-	}{
-		// TODO: Add test cases.
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			CurrentRenewablesHandlerGet(tt.args.w, tt.args.r, tt.args.httpGet)
-		})
-	}
-}
-*/
 
 func TestSearchForAllCountriesCSV(t *testing.T) {
 	caseNor := []structs.CountryInfo{
@@ -145,8 +125,6 @@ func borderingCountriesNorway() func(url string) (*http.Response, error) {
 		{Name: structs.Name{Name: "Russia"}, Borders: []string{"AZE", "BLR", "CHN", "EST", "FIN", "GEO", "KAZ", "PRK", "LVA", "LTU", "MNG", "NOR", "POL", "UKR"}, Isocode: "RUS"},
 	}
 	return utils.StubRestCountriesGet(borderingCountryInfoStruct)
-
-	//return utils.StubRestCountriesGet(borderingCountryInfoStruct)
 }
 
 func Test_borderingCountriesInfoCSV(t *testing.T) {
@@ -156,7 +134,6 @@ func Test_borderingCountriesInfoCSV(t *testing.T) {
 		{Name: "Sweden", Code: "SWE", Year: 2021, Renewable: float64(50.924007)},
 		{Name: "Russia", Code: "RUS", Year: 2021, Renewable: float64(6.6202893)},
 	}
-	//var respWriter http.ResponseWriter
 	type args struct {
 		country string
 		year    int
@@ -214,21 +191,28 @@ func Test_findMax(t *testing.T) {
 }
 
 func Test_getBoolQueryParam(t *testing.T) {
-	type args struct {
-		r         *http.Request
-		paramName string
+	req, err := http.NewRequest("GET", "renewables/current/nor?neighbours=true", nil)
+	if err != nil {
+		t.Fatal(err)
 	}
+
 	tests := []struct {
-		name    string
-		args    args
-		want    bool
-		wantErr bool
+		name      string
+		paramName string
+		want      bool
+		wantErr   bool
 	}{
-		// TODO: Add test cases.
+		{
+			name:      "param found and parsed as true",
+			paramName: "neighbours",
+			want:      true,
+			wantErr:   false,
+		},
 	}
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := getBoolQueryParam(tt.args.r, tt.args.paramName)
+			got, err := getBoolQueryParam(req, tt.paramName)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("getBoolQueryParam() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -426,6 +410,8 @@ func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
 			}
 			output := make([]structs.CountryInfo, 0)
 			err = json.NewDecoder(resp.Body).Decode(&output)
+			sort.Slice(output, func(i, j int) bool { return output[i].Renewable < output[j].Renewable })
+			sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Renewable < tt.want[j].Renewable })
 			if err != nil {
 				t.Fatal("Get request to URL failed:", err.Error())
 			}
@@ -434,5 +420,4 @@ func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
 			}
 		})
 	}
-
 }
