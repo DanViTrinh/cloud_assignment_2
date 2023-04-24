@@ -50,8 +50,8 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.Webho
 		sortbyValue = i
 	}
 
-	//loads the datasett.
-	countiresData, err := utils.ReadCSVCountries()
+	//loads the dataset.
+	countriesData, err := utils.ReadCSVCountries()
 	if err != nil {
 		log.Println(err.Error())
 		http.Error(w, http.StatusText(http.StatusInternalServerError),
@@ -61,7 +61,7 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.Webho
 	output := make([]structs.RRecord, 0)
 	//if a specific country is specified else give average for all countries
 	if countrystr != "" {
-		tmp := countiresData[countrystr]
+		tmp := countriesData[countrystr]
 		//filters for any date specifiers.
 		tmp = GetRecordsBetweenDates(&tmp, begin, end)
 
@@ -73,7 +73,7 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.Webho
 		}
 	} else {
 		//TODO maybe add invocations for all countries here or something idk
-		for _, v := range CalculateAverageForEach(&countiresData, begin, end) {
+		for _, v := range CalculateAverageForEach(&countriesData, begin, end) {
 			output = append(output, v)
 		}
 	}
