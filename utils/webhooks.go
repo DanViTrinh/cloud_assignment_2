@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"cloud.google.com/go/firestore"
 	firebase "firebase.google.com/go"
@@ -29,7 +30,7 @@ type WebhookManager interface {
 	GetAll() ([]structs.DisplayedWebhook, error)
 	Close() error
 	Remove(id string) error
-	InvokeCountryEvent(country string) error
+	InvokeCountryEvent(country string)
 	Status() codes.Code
 	CountWebHooks() (int, error)
 }
@@ -180,7 +181,7 @@ func (webhooks *firestoreStorage) Remove(id string) error {
 // Invokes a webhook event. The method should be called every time a country
 // is retrieved/called upon. The method will increment the current calls value
 // in the firestore.
-func (webhooks *firestoreStorage) InvokeCountryEvent(country string) error {
+func (webhooks *firestoreStorage) InvokeCountryEvent(country string) {
 
 	// TODO: use sql queries instead
 	// TODO: reduce nesting
@@ -196,22 +197,21 @@ func (webhooks *firestoreStorage) InvokeCountryEvent(country string) error {
 		}
 
 		if err != nil {
-			log.Println("Failed to iterate: ", err)
-			return fmt.Errorf("failed to connect to firestore or iterate through collection: %v", err)
+			log.Printf("failed to connect to firestore or iterate through collection: %v", err)
 		}
 
 		var webhook structs.StoredWebhook
 		err = doc.DataTo(&webhook)
 		if err != nil {
-			return fmt.Errorf("failed to convert webhook to struct: %v", err)
+			log.Printf("failed to convert webhook to struct: %v", err)
 		}
 
-		if webhook.Country == country {
+		if webhook.Country == strings.ToUpper(country) {
 			_, err := doc.Ref.Update(webhooks.ctx,
 				[]firestore.Update{{
 					Path: "CurrentCalls", Value: webhook.CurrentCalls + 1}})
 			if err != nil {
-				return fmt.Errorf("failed to update webhook: %v", err)
+				log.Printf("failed to update webhook: %v", err)
 			}
 
 			if (webhook.CurrentCalls+1)%webhook.Calls == 0 {
@@ -232,8 +232,6 @@ func (webhooks *firestoreStorage) InvokeCountryEvent(country string) error {
 		}
 
 	}
-
-	return nil
 }
 
 //todo look at this method again, might bee a better way to get/return codes
