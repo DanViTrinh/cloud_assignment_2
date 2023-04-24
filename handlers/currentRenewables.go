@@ -111,6 +111,9 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 			borderingCountries = append(borderingCountries, neighbourInfo...)
 		}
 	}
+	if len(borderingCountries) == 0 {
+		return []structs.BorderCountry{}
+	}
 	return borderingCountries
 }
 
