@@ -7,6 +7,8 @@ import (
 	firestore "cloud.google.com/go/firestore"
 	firebase "firebase.google.com/go"
 	"google.golang.org/api/option"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // TODO: FIND BETTER NAMES
@@ -15,7 +17,7 @@ import (
 // TODO: ? do we even need an interface why not just stick with the struct?
 type Storage interface {
 	Set(structure interface{}, id string) error
-	Get(id string) (interface{}, error, bool)
+	FetchIntoItem(item interface{}, id string) (error, bool)
 }
 
 // A single firestore collection
@@ -39,23 +41,43 @@ func (collection *firestoreCollection) Set(item interface{}, id string) error {
 	return nil
 }
 
-// Get from firestore collection with id.
+// FetchIntoItem fetches an item from storage with id and sets it to the
+// item in param
 //
 // Parameters:
 //
+// item - item to be written to should always be a pointer
 // id - id of item
 //
 // Returns:
 //
-//	interface{} - item
 //	error - if an error occurred while getting the item
 //	bool - 	false if the operation went through, but the item was not found.
 //			otherwise true is returned.
-func (collection *firestoreCollection) Get(id string) (interface{}, error, bool) {
-	return nil, nil, false
+func (collection *firestoreCollection) FetchIntoItem(item interface{}, id string) (error, bool) {
+	res := collection.firestoreClient.Collection(collection.collectionName).Doc(id)
+
+	doc, err := res.Get(collection.ctx)
+
+	if err != nil {
+		if status.Code(err) == codes.NotFound {
+			return err, false
+		}
+		return err, true
+	}
+
+	err = doc.DataTo(item)
+
+	if err != nil {
+		err = fmt.Errorf("failed to convert item from storage"+
+			" to item given in param: %v", err)
+		return err, true
+	}
+
+	return nil, true
 }
 
-func GetFirestoreCollection(authenticationFilePath, collectionName string) (Storage, error) {
+func InitFirestoreCollection(authenticationFilePath, collectionName string) (Storage, error) {
 
 	storage := firestoreCollection{}
 	storage.ctx = context.Background()
