@@ -13,11 +13,11 @@ import (
 
 // CurrentRenewablesHandler
 // Handles different http methods, only http.MethodGet has functionality.
-func CurrentRenewablesHandler(httpGet HttpGetFunc) func(w http.ResponseWriter, r *http.Request) {
+func CurrentRenewablesHandler(webhooks utils.WebhookManager, httpGet HttpGetFunc) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
-			CurrentRenewablesHandlerGet(w, r, httpGet)
+			CurrentRenewablesHandlerGet(w, r, webhooks, httpGet)
 		default:
 			log.Println("No implementation for method " + r.Method)
 			http.Error(w, http.StatusText(http.StatusNotImplemented), http.StatusNotImplemented)
@@ -196,7 +196,7 @@ func findMax() (int, error) {
 
 // CurrentRenewablesHandlerGet
 // Handles user input and encoding of data that is returned to the user.
-func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request, httpGet HttpGetFunc) {
+func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.WebhookManager, httpGet HttpGetFunc) {
 	pathParts := strings.Split(r.URL.Path, "/")
 	if len(pathParts) != 6 {
 		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
@@ -223,6 +223,10 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request, httpGet
 		countryInfo = SearchForAllCountriesCSV(maxYear, userSearchCountry)
 	} else if boolVariable == true {
 		countryInfo = borderingCountriesInfoCSV(userSearchCountry, maxYear, w, httpGet)
+	}
+	for _, countries := range countryInfo {
+		//TODO WE MIGHT NOT HANDLE ERRORS OR NOT IDK WILL PROBABLY REMOVE OR NOT NOT SURE
+		go webhooks.InvokeCountryEvent(countries.Code)
 	}
 	w.Header().Add("content-type", "application/json")
 	err = json.NewEncoder(w).Encode(countryInfo)

@@ -1,8 +1,10 @@
 package handlers
 
 import (
+	"assignment2/constants"
 	"assignment2/structs"
 	"assignment2/utils"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -283,6 +285,55 @@ func Test_searchForCountryAPI(t *testing.T) {
 						return
 					}
 				}
+			}
+		})
+	}
+}
+
+func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
+	case1 := []structs.BorderCountry{
+		{
+			Name:    structs.Name{Name: "Norway"},
+			Borders: []string{"FIN", "SWE", "RUS"},
+			Isocode: "NOR",
+		},
+	}
+	webhooks, err := utils.NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
+	if err != nil {
+		t.Fatal(err.Error())
+		return
+	}
+	w := httptest.NewRecorder()
+	mockHttpGet1 := utils.StubRestCountriesGet(case1)
+	handler := HistoryRenewablesHandler(webhooks)
+	server := httptest.NewServer(http.HandlerFunc(handler))
+	defer server.Close()
+
+	tests := []struct {
+		name    string
+		request string
+		want    []structs.BorderCountry
+	}{{
+		name:    "Norway info",
+		request: server.URL + REST_COUNTRIES_PATH_NAME + "nor",
+		want:    case1,
+	},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client := http.Client{}
+			resp, err := client.Get(tt.request)
+
+			if err != nil {
+				t.Fatal("Get request to URL failed:", err.Error())
+			}
+			output := make([]structs.CountryInfo, 0)
+			err = json.NewDecoder(resp.Body).Decode(&output)
+			if err != nil {
+				t.Fatal("Get request to URL failed:", err.Error())
+			}
+			if !reflect.DeepEqual(tt.want, output) {
+				t.Errorf("currentendpoint = %v,\n want %v", output, tt.want)
 			}
 		})
 	}
