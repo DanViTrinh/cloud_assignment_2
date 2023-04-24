@@ -9,6 +9,8 @@ import (
 	"google.golang.org/api/option"
 )
 
+// TODO: FIND BETTER NAMES
+
 // TODO: adapt for webhook use aswell
 // TODO: ? do we even need an interface why not just stick with the struct?
 type Storage interface {
@@ -26,6 +28,14 @@ type firestoreCollection struct {
 // Set a new item to the collection with id and a struct.
 // An id is requireed for set.
 func (collection *firestoreCollection) Set(item interface{}, id string) error {
+	// ommits the write time
+	_, err := collection.firestoreClient.
+		Collection(collection.collectionName).Doc(id).Set(collection.ctx, item)
+
+	if err != nil {
+		return fmt.Errorf("error adding item to storage: %v", err)
+	}
+
 	return nil
 }
 
