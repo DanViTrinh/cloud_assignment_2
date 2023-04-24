@@ -24,8 +24,8 @@ type firestoreCollection struct {
 }
 
 // Set a new item to the collection with id and a struct.
-// An id is requireed for set. 
-func (collection *firestoreCollection) Set(interface{}, id string) error {
+// An id is requireed for set.
+func (collection *firestoreCollection) Set(item interface{}, id string) error {
 	return nil
 }
 
