@@ -4,7 +4,6 @@ import (
 	"assignment2/structs"
 	"assignment2/utils"
 	"encoding/json"
-	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -51,31 +50,18 @@ func SearchForAllCountriesCSV(year int, country string) []structs.CountryInfo {
 }
 
 // searchForCountryAPI
-// Uses the parameter input to search for a country in the API using the alpha code url, if
-// unsuccessful, it searches for the country using the country name url.
-// If successful, decode and return.
+// Checks if parameter input matches either a name or an alpha-code of a country in the CSV file.
+// If it does, it searches for the related country in the restcountries API using the alpha-code.
 func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetFunc) []structs.BorderCountry {
-	urlCountryAlpha := REST_COUNTRIES_PATH_ALPHA + country
-	urlCountryName := REST_COUNTRIES_PATH_NAME + country
 	var countryInfoFromAPI []structs.BorderCountry
 	countryInfoSlice, err := utils.UnwrapCSVData()
 	if err != nil {
 		return nil
 	}
-	//Checks if the input matches either a name or a country code in the CSV file before searching.
 	for _, info := range countryInfoSlice {
+		//Checks if the input matches either a name or a country code in the CSV file before searching.
 		if strings.EqualFold(country, info.Name) || strings.EqualFold(country, info.Code) {
-			//TODO: Maybe use an if else check? As of now, at least one of the following gets to the API will fail.
-			//TODO: Do not know if this is good practice. P.S: This is just a question.
-			get, err := httpGet(urlCountryAlpha)
-			if err == nil && get.StatusCode == http.StatusOK {
-				if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err == nil {
-					return countryInfoFromAPI
-				} else {
-					fmt.Println(err)
-				}
-			}
-			get, err = httpGet(urlCountryName)
+			get, err := httpGet(REST_COUNTRIES_PATH_ALPHA + info.Code)
 			if err != nil {
 				http.Error(w, http.StatusText(http.StatusGatewayTimeout), http.StatusGatewayTimeout)
 				log.Println("Error when calling the restcountries api")
@@ -86,12 +72,10 @@ func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetF
 				log.Println("Error when decoding country info into BorderCountry struct")
 				return nil
 			}
-			//TODO: Is a check for zero needed, or is it possible to just return countryInfoFromAPI variable?
-			//TODO: P.S: This is also just a question.
-			if len(countryInfoFromAPI) == 0 {
-				return []structs.BorderCountry{}
-			}
 		}
+	}
+	if len(countryInfoFromAPI) == 0 {
+		return []structs.BorderCountry{}
 	}
 	return countryInfoFromAPI
 }
@@ -127,6 +111,9 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 			borderingCountries = append(borderingCountries, neighbourInfo...)
 		}
 	}
+	if len(borderingCountries) == 0 {
+		return []structs.BorderCountry{}
+	}
 	return borderingCountries
 }
 
@@ -139,7 +126,6 @@ func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter, 
 	var countryInfoFromCSV []structs.CountryInfo
 	countryInfoSlice, err := utils.UnwrapCSVData()
 	if err != nil {
-		//TODO: Missing an error message?
 		return nil
 	}
 	for _, countries := range neighbourInfoFromAPI {
@@ -225,7 +211,6 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request, webhook
 		countryInfo = borderingCountriesInfoCSV(userSearchCountry, maxYear, w, httpGet)
 	}
 	for _, countries := range countryInfo {
-		//TODO WE MIGHT NOT HANDLE ERRORS OR NOT IDK WILL PROBABLY REMOVE OR NOT NOT SURE
 		go webhooks.InvokeCountryEvent(countries.Code)
 	}
 	w.Header().Add("content-type", "application/json")

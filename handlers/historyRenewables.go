@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-const BEGINING_DEFAULT = -1
+const BEGINNING_DEFAULT = -1
 const END_DEFAULT = math.MaxInt
 
 func HistoryRenewablesHandler(webhooks utils.WebhookManager) func(w http.ResponseWriter, r *http.Request) {
@@ -29,14 +29,14 @@ func HistoryRenewablesHandler(webhooks utils.WebhookManager) func(w http.Respons
 }
 
 func histHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.WebhookManager) {
-	urlinfo := strings.Split(strings.TrimSuffix(r.URL.Path, "/"), "/")
-	countrystr := ""
+	urlInfo := strings.Split(strings.TrimSuffix(r.URL.Path, "/"), "/")
+	countryStr := ""
 	//checks if a country is specified on the path
-	if len(urlinfo) == 6 {
-		countrystr = strings.ToUpper(strings.Replace(urlinfo[5], "%20", " ", -1))
+	if len(urlInfo) == 6 {
+		countryStr = strings.ToUpper(strings.Replace(urlInfo[5], "%20", " ", -1))
 	}
 	//gets year specifiers
-	begin := BEGINING_DEFAULT
+	begin := BEGINNING_DEFAULT
 	end := END_DEFAULT
 	if i, err := strconv.Atoi(r.URL.Query().Get("begin")); err == nil {
 		begin = i
@@ -50,8 +50,8 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.Webho
 		sortbyValue = i
 	}
 
-	//loads the datasett.
-	countiresData, err := utils.ReadCSVCountries()
+	//loads the dataset.
+	countriesData, err := utils.ReadCSVCountries()
 	if err != nil {
 		log.Println(err.Error())
 		http.Error(w, http.StatusText(http.StatusInternalServerError),
@@ -60,20 +60,20 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.Webho
 	//make array for output data
 	output := make([]structs.RRecord, 0)
 	//if a specific country is specified else give average for all countries
-	if countrystr != "" {
-		tmp := countiresData[countrystr]
+	if countryStr != "" {
+		tmp := countriesData[countryStr]
 		//filters for any date specifiers.
 		tmp = GetRecordsBetweenDates(&tmp, begin, end)
 
 		//TODO CHECK IF ERROR HANDLING OF THIS IS NECESSARY
-		go webhooks.InvokeCountryEvent(countrystr)
+		go webhooks.InvokeCountryEvent(countryStr)
 		//Put output into output array
 		for _, v := range tmp {
 			output = append(output, v)
 		}
 	} else {
 		//TODO maybe add invocations for all countries here or something idk
-		for _, v := range CalculateAverageForEach(&countiresData, begin, end) {
+		for _, v := range CalculateAverageForEach(&countriesData, begin, end) {
 			output = append(output, v)
 		}
 	}
@@ -99,10 +99,10 @@ func sortByValue(records *[]structs.RRecord) {
 
 // GetRecordsBetweenDates takes an array of CountryInfo structs and returns a
 // new array that has been filtered for years between begin and end.
-// If END_DEFAULT and BEGINING_DEFAULT are passed it returns the full list again
+// If END_DEFAULT and BEGINNING_DEFAULT are passed it returns the full list again
 func GetRecordsBetweenDates(records *[]structs.CountryInfo, begin, end int) []structs.CountryInfo {
 	output := make([]structs.CountryInfo, 0)
-	if begin == BEGINING_DEFAULT && end == END_DEFAULT {
+	if begin == BEGINNING_DEFAULT && end == END_DEFAULT {
 		return *records
 	}
 
@@ -130,7 +130,7 @@ func CalculateAverageForEach(countries *map[string][]structs.CountryInfo, begin,
 	return output
 }
 
-// CalculateAverageBetween calculatges the average renewable energy for a country
+// CalculateAverageBetween calculates the average renewable energy for a country
 // over a period of time, The period of time is sliced via GetRecordsBetweenDates
 func CalculateAverageBetween(country []structs.CountryInfo, begin, end int) float64 {
 	average := float64(0)

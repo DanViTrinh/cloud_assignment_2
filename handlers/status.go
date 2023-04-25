@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"assignment2/structs"
+	"assignment2/utils"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -17,11 +18,11 @@ type GetVersionFunc func() string
 //Handles different methods in status path. Only functionality for get
 //is implemented.
 func StatusHandler(httpGet HttpGetFunc, getTime GetTimeFunc,
-	getWebhooks GetWebHooksFunc, getVersion GetVersionFunc) func(http.ResponseWriter, *http.Request) {
+	getWebhooks GetWebHooksFunc, getVersion GetVersionFunc, webhook utils.WebhookManager) func(http.ResponseWriter, *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
-			statusHandlerGet(httpGet, getTime, getWebhooks, getVersion, w)
+			statusHandlerGet(httpGet, getTime, getWebhooks, getVersion, webhook, w)
 		default:
 			log.Println("No implementation for method " + r.Method)
 			http.Error(w, http.StatusText(http.StatusNotImplemented), http.StatusNotImplemented)
@@ -33,7 +34,7 @@ func StatusHandler(httpGet HttpGetFunc, getTime GetTimeFunc,
 //statusHandlerGet
 //Contains the functionality for status endpoint
 func statusHandlerGet(httpGet HttpGetFunc, getTime GetTimeFunc,
-	getWebhooks GetWebHooksFunc, getVersion GetVersionFunc, w http.ResponseWriter) {
+	getWebhooks GetWebHooksFunc, getVersion GetVersionFunc, webhook utils.WebhookManager, w http.ResponseWriter) {
 	w.Header().Set("content-type", "application/json")
 
 	var statusObj structs.Status
@@ -46,12 +47,12 @@ func statusHandlerGet(httpGet HttpGetFunc, getTime GetTimeFunc,
 		statusObj.Countries_api = respRestCountries.StatusCode
 	}
 
-	respFireStore, err := httpGet("PATH_TO_FIRESTORE")
-	if err != nil {
-		log.Println("Error when getting the response from firestore.")
-		statusObj.Notification_db = http.StatusServiceUnavailable
+	fireStoreStatus := utils.WebhookManager.Status(webhook)
+
+	if fireStoreStatus != 0 {
+		statusObj.Notification_db = fireStoreStatus
 	} else {
-		statusObj.Notification_db = respFireStore.StatusCode
+		statusObj.Notification_db = http.StatusOK
 	}
 
 	version := getVersion()
@@ -61,8 +62,8 @@ func statusHandlerGet(httpGet HttpGetFunc, getTime GetTimeFunc,
 	upTime := getTime()
 	statusObj.Uptime = upTime
 
-	webhooks := getWebhooks()
-	statusObj.Webhooks = webhooks
+	numberOfWebhooks := getWebhooks()
+	statusObj.Webhooks = numberOfWebhooks
 
 	err = json.NewEncoder(w).Encode(statusObj)
 	if err != nil {
