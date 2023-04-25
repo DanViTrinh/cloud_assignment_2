@@ -43,7 +43,7 @@ func TestGetRecordsBetweenDates(t *testing.T) {
 			name: "Testing defaults",
 			args: args{
 				records: &case1,
-				begin:   BEGINING_DEFAULT,
+				begin:   BEGINNING_DEFAULT,
 				end:     END_DEFAULT,
 			},
 			want: case1,
@@ -89,7 +89,7 @@ func TestCalculateAverageBetween(t *testing.T) {
 			name: "Test default",
 			args: args{
 				country: case1,
-				begin:   BEGINING_DEFAULT,
+				begin:   BEGINNING_DEFAULT,
 				end:     END_DEFAULT,
 			},
 			want: 0.3,
@@ -139,7 +139,7 @@ func TestCalculateAverageForEach(t *testing.T) {
 			name: "Default",
 			args: args{
 				countries: &map[string][]structs.CountryInfo{"nor": norway, "swe": sweden},
-				begin:     BEGINING_DEFAULT,
+				begin:     BEGINNING_DEFAULT,
 				end:       END_DEFAULT,
 			},
 			want: []structs.CountryInfoAverage{{
@@ -275,12 +275,12 @@ func TestHistoryRenewablesHandlerForAverage(t *testing.T) {
 		name:     "Average data for all",
 		request:  server.URL + HISTORY_ENDPOINT_PATH,
 		autoSort: true,
-		want:     CalculateAverageForEach(&countries, BEGINING_DEFAULT, END_DEFAULT),
+		want:     CalculateAverageForEach(&countries, BEGINNING_DEFAULT, END_DEFAULT),
 	}, {
 		name:     "Sort by value test",
 		request:  server.URL + HISTORY_ENDPOINT_PATH + "?sortByValue=true",
 		autoSort: false,
-		want:     CalculateAverageForEach(&countries, BEGINING_DEFAULT, END_DEFAULT),
+		want:     CalculateAverageForEach(&countries, BEGINNING_DEFAULT, END_DEFAULT),
 	},
 	}
 

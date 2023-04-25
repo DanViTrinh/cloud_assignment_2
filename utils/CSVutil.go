@@ -49,7 +49,7 @@ func ReadCSVCountriesGeneric(path string) (map[string][]structs.CountryInfo, err
 			if err != nil {
 				return nil, err
 			}
-			renewable, err := strconv.ParseFloat(value[3], 32)
+			renewable, err := strconv.ParseFloat(value[3], 64)
 			if err != nil {
 				return nil, err
 			}
