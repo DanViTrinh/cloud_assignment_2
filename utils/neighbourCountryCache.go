@@ -10,9 +10,18 @@ type NeighbourCountryCache struct {
 	storage Storage
 }
 
-func (cache *NeighbourCountryCache) GetNeighbourCountries(alpha3code string) structs.BorderCountry {
+// TODO: ADD TIME
 
-	return structs.BorderCountry{}
+func (cache *NeighbourCountryCache) GetNeighbourCountries(alpha3code string) (structs.BorderCountry, error) {
+
+	var cachedCountry structs.BorderCountry
+
+	// ? ignore whether the item is found for now
+	err, _ := cache.storage.FetchIntoItem(&cachedCountry, alpha3code)
+	if err != nil {
+		return structs.BorderCountry{}, err
+	}
+	return cachedCountry, nil
 }
 
 func (cache *NeighbourCountryCache) AddNeighbourCountries(boderCountry structs.BorderCountry) error {
