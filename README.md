@@ -5,28 +5,33 @@ TODO: add stuff
 3. [Endpoints ](#3-endpoints)
    1. [current Renewable](#current-renewables)
    2. [history Renewables](#history-renewables)
+   3. [status](#history-renewables)
 
 
 <a name="intro"></a>
 ## 1. Introduction
-Assignment 2 is a server that gives information about renewable energy status for countries.
-The server offers two endpoints that servers current and historic data respectively these endpoints
-are:
+Assignment 2 is a server that gives information about the renewable energy status for countries.
+The server offers two endpoints that serves the current and historic data respectively.
+These endpoints are:
 ```
 energy/v1/renewables/history/
 energy/v1/renewables/current/
 ```
-The server also supports the registration of webhooks which it stores in a firestore database.
+Alongside the two endpoints, it also supports the registration of webhooks which it 
+stores in a firestore database.
 <br />
-The server also has a status endpoint which serves diagnostics of the service. <br />
-the enpoints for these two  services are:
+Additionally, the server also has a status endpoint which is used to present the 
+diagnostics of the service.
+<br />
+
+The endpoints for these two  services are:
 ```
 energy/v1/notifications/
 energy/v1/status/
 ```
 <a name="build"></a>
 ## 2 How to build
-Rebuild and run docker in background
+Rebuild and run docker in the background:
 ```
 sudo docker compose build
 sudo docker compose up -d
@@ -35,15 +40,12 @@ The application will now run on port 8080
 <a name="endpoint"></a>
 ## 3 endpoints
 This section will give an introduction into what the endpoints do and how to use them
-
-###Current renewables
+#### Current renewables
 Current renewables is an endpoint that serves to give the user the "current" status of renewable energy
-for a given country. Current is defined as the most recent entries into the dataset, which as of typing this
-is 2021.
+in a given country. Current is defined as the most recent entries into the dataset, which is currently 2021.
 
-an example request for a given country can be: <br />
-**energy/v1/renewables/current/nor**
-
+An example request for a given country can be: <br />
+**energy/v1/renewables/current/nor**<br />
 which gives the response in json format as:
 ````json
 [
@@ -55,9 +57,10 @@ which gives the response in json format as:
     }
 ]
 ````
-this endpoint can also be queried for the countries neighbours using requests like: <br />
+This endpoint can also be queried to showcase the country's neighbours alongside it 
+using requests such as: <br />
 **energy/v1/renewables/current/nor?neighbours=true** <br />
-which gives the expected result: <br />
+which gives the following response: <br />
 ````json
 [
     {
@@ -71,15 +74,29 @@ which gives the expected result: <br />
         "Code": "FIN",
         "Year": 2021,
         "Renewable": 34.61129
-    }
+    },
+   {
+      "Name": "Sweden",
+      "Code": "SWE",
+      "Year": 2021,
+      "Renewable": 50.924007
+   },
+   {
+      "Name": "Russia",
+      "Code": "RUS",
+      "Year": 2021,
+      "Renewable": 6.6202893
+   }
 ]
 ````
-###History Renewables
-History renewables is an endpoint that enables queries of a country's historic renewable status
-The endpoint can be requested for specific countries or for averages of all countries <br />
-Example request for information about a single country:
+#### History renewables
+History renewables is an endpoint that enables queries of a country's historic renewable status.
+The endpoint can be given requests for specific countries or for the average of all countries. <br />
+
+An example request for a given country can be: <br />
 **energy/v1/renewables/history/nor** <br />
-which returns:
+which gives the response in json format as:
+
 ````json
 [
     {
@@ -103,7 +120,7 @@ which returns:
     }
 ]
 ````
-if no country is specified the method returns averages for all countries in the format:
+If no country is specified the method returns the average for all countries in the format:
 ````json
 [    
     {
@@ -124,5 +141,25 @@ if no country is specified the method returns averages for all countries in the 
     ...
 ]
 ````
+#### Status
+Status is an endpoint that enables queries on the availability of all individual
+services the server depends on. 
 
+An example request for the status can be:  <br />
+energy/v1/status/  <br />
+which gives the response in json format as:
+````json
+{
+   "countriesapi": 200,
+   "notification_db": 200,
+   "webhooks": 1,
+   "version": "V1",
+   "uptime": 2569.4878355
+}
+````
+The status codes and the amount of webhooks can change depending on the
+status of the services and the amount of webhooks that are up.
 
+#### Notification 
+
+-
