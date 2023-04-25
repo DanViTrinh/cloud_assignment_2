@@ -14,6 +14,8 @@ type RRecord interface {
 	GetRenewable() float64
 }
 
+// CountryInfo is a struct that is the general representation of a record of
+//country info. It is mainly used to send information to clients
 type CountryInfo struct {
 	Name      string
 	Code      string
@@ -25,6 +27,8 @@ func (c CountryInfo) GetRenewable() float64 {
 	return c.Renewable
 }
 
+//CountryInfoAverage is a struct that represents a country's average renewables
+//over certain period
 type CountryInfoAverage struct {
 	Name      string  `json:"name"`
 	Code      string  `json:"isoCode"`

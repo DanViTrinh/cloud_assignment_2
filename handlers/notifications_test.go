@@ -200,6 +200,9 @@ func Test_registerWebhook(t *testing.T) {
 func Test_HttpNotificationsRemove(t *testing.T) {
 	webhooks, err := utils.NewWebhookManager("../"+
 		constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
+	if err != nil {
+		t.Fatal(err.Error())
+	}
 	handler := NotificationHandler(webhooks)
 
 	server := httptest.NewServer(http.HandlerFunc(handler))
