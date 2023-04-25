@@ -4,3 +4,4 @@ const FIRESTORE_AUTHENTICATION_PATH = "authentication/cloud-assignment2-g1-fireb
 const COLLECTION_NAME = "webhooks"
 const TEST_COLLECTION_NAME = "test_webhooks"
 const TEST_NEIGHBOUR_COUNTRY_CACHE = "test_neighbour_country_cache"
+const COUNTRY_CACHE = "country_cache"
