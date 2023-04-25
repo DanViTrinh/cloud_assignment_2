@@ -1,7 +1,9 @@
 package utils
 
 import (
+	"assignment2/constants"
 	"assignment2/structs"
+	"errors"
 	"fmt"
 	"time"
 )
@@ -11,8 +13,8 @@ type NeighbourCountryCache struct {
 	storage Storage
 }
 
-// TODO: ADD TIME
-
+// GetNeighbourCountries retrieves a neigbhour country from the cache.
+// If it is not available or an error occured it will return an errror
 func (cache *NeighbourCountryCache) GetNeighbourCountries(alpha3code string) (structs.BorderCountry, error) {
 
 	var cachedCountry structs.CachedNeigbhourCountry
@@ -22,11 +24,18 @@ func (cache *NeighbourCountryCache) GetNeighbourCountries(alpha3code string) (st
 	if err != nil {
 		return structs.BorderCountry{}, fmt.Errorf("failed to fetch cache: %v", err)
 	}
+
+	// check if the cached border country is recent enough
+	if time.Since(cachedCountry.DateAdded) > constants.UPDATE_TIME_FOR_BORDER_COUNTRY_CACHE {
+		return structs.BorderCountry{}, errors.New("the item found in cache is too old ")
+	}
+
 	borderCountry := cachedCountry.Item
 
 	return borderCountry, nil
 }
 
+// AddNeighbourCountries adds a BoderCountry to the cache.
 func (cache *NeighbourCountryCache) AddNeighbourCountries(boderCountry structs.BorderCountry) error {
 	// ? IS THIS STORING TOO MUCH DATA
 	cachedItem := structs.CachedNeigbhourCountry{
