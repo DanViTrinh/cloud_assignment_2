@@ -6,6 +6,8 @@ import (
 	"testing"
 )
 
+// TODO: should be improved only simple tests
+
 func Test_add_to_cache(t *testing.T) {
 	cache, err := GetFirestoreNeighbourCountryCache("../"+
 		constants.FIRESTORE_AUTHENTICATION_PATH,
@@ -27,7 +29,7 @@ func Test_add_to_cache(t *testing.T) {
 
 }
 
-func Test_get_cache(t *testing.T) {
+func Test_get_existing_cache(t *testing.T) {
 	cache, err := GetFirestoreNeighbourCountryCache("../"+
 		constants.FIRESTORE_AUTHENTICATION_PATH,
 		constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
@@ -58,4 +60,20 @@ func Test_get_cache(t *testing.T) {
 		t.Fatal(err.Error())
 	}
 
+}
+
+func Test_get_non_existing_cache(t * testing.T) {
+	cache, err := GetFirestoreNeighbourCountryCache("../"+
+		constants.FIRESTORE_AUTHENTICATION_PATH,
+		constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
+	if err != nil {
+		t.Fatal(err.Error())
+	}
+	
+	_ ,err = cache.GetNeighbourCountries("NOT AN ISOCODE")
+	
+	if err == nil {
+		t.Fatal("Should fail when the country does not exist")
+	}
+	
 }
