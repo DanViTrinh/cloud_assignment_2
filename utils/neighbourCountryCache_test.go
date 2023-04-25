@@ -38,7 +38,7 @@ func Test_get_cache(t *testing.T) {
 	border := structs.BorderCountry{
 		Name:    structs.Name{Name: "something"},
 		Borders: []string{"abs", "abd"},
-		Isocode: "NOR",
+		Isocode: "TEST",
 	}
 	err = cache.AddNeighbourCountries(border)
 	if err != nil {
@@ -46,9 +46,8 @@ func Test_get_cache(t *testing.T) {
 	}
 
 	newBorder, err2 := cache.GetNeighbourCountries(border.Isocode)
-
 	if err2 != nil {
-		t.Fatal(err.Error())
+		t.Fatal(err2.Error())
 	}
 
 	if newBorder.Name.Name != border.Name.Name {
@@ -58,11 +57,5 @@ func Test_get_cache(t *testing.T) {
 	if newBorder.Isocode != border.Isocode {
 		t.Fatal(err.Error())
 	}
-
-	// if newBorder != border {
-	// 	log.Println("not the same border returnedo")
-	// 	t.Fail()
-	//
-	// }
 
 }
