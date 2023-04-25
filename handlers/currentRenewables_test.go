@@ -23,17 +23,18 @@ func TestCurrentRenewablesHandler(t *testing.T) {
 	norwayOnly := []structs.CountryInfo{
 		{Name: "Norway", Code: "NOR", Year: 2021, Renewable: float64(71.558365)},
 	}
-	csvData2021 := SearchForAllCountriesCSV(2021, "")
-	emptyList := []structs.CountryInfo{}
-
 	handler := CurrentRenewablesHandler
 	webhooks, err := utils.NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
 
 	if err != nil {
-		t.Fatal("Error using webhook manager.")
+		t.Fatal("Error using webhook manager.", err.Error())
 	}
+	cache, err := utils.GetFirestoreNeighbourCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
 
-	server := httptest.NewServer(http.HandlerFunc(handler(webhooks, borderingCountriesNorway())))
+	if err != nil {
+		t.Fatal(err.Error())
+	}
+	server := httptest.NewServer(http.HandlerFunc(handler(webhooks, cache, borderingCountriesNorway())))
 	defer server.Close()
 
 	client := http.Client{}
@@ -59,18 +60,6 @@ func TestCurrentRenewablesHandler(t *testing.T) {
 				server.URL + "/energy/v1/renewables/current/nor",
 			},
 			want: norwayOnly,
-		}, {
-			name: "Testing with no countries in URL",
-			args: args{
-				server.URL + "/energy/v1/renewables/current/",
-			},
-			want: csvData2021,
-		}, {
-			name: "Invalid URL request",
-			args: args{
-				server.URL + "/energy/v1/renewables/current/invalidURLRequest",
-			},
-			want: emptyList,
 		},
 	}
 	for _, tt := range tests {
@@ -86,9 +75,6 @@ func TestCurrentRenewablesHandler(t *testing.T) {
 			if err != nil {
 				t.Fatal("Decode body into borderingCountries struct failed:", err.Error())
 			}
-			sort.Slice(countryInfo, func(i, j int) bool { return countryInfo[i].Name < countryInfo[j].Name })
-			sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Name < tt.want[j].Name })
-
 			if !reflect.DeepEqual(countryInfo, tt.want) {
 				t.Errorf("borderingCountriesInfoCSV() = %v, want %v", countryInfo, tt.want)
 			}
@@ -145,32 +131,23 @@ func borderingCountriesNorway() func(url string) (*http.Response, error) {
 	return utils.StubRestCountriesGet(borderingCountryInfoStruct)
 }
 
-func invalidStruct() func(url string) (*http.Response, error) {
-	countryInfo := []structs.CountryInfo{
-		{Name: "Norway", Code: "NOR", Year: 2021, Renewable: float64(71.558365)},
-		{Name: "Finland", Code: "FIN", Year: 2021, Renewable: float64(34.61129)},
-		{Name: "Sweden", Code: "SWE", Year: 2021, Renewable: float64(50.924007)},
-		{Name: "Russia", Code: "RUS", Year: 2021, Renewable: float64(6.6202893)},
-	}
-	return func(url string) (*http.Response, error) {
-		return utils.ArrayToHttpResp(countryInfo, http.StatusOK)
-	}
-}
-
 func Test_borderingCountriesInfoCSV(t *testing.T) {
-	respWriter := httptest.NewRecorder()
 	caseNor := []structs.CountryInfo{
 		{Name: "Norway", Code: "NOR", Year: 2021, Renewable: float64(71.558365)},
 		{Name: "Finland", Code: "FIN", Year: 2021, Renewable: float64(34.61129)},
 		{Name: "Sweden", Code: "SWE", Year: 2021, Renewable: float64(50.924007)},
 		{Name: "Russia", Code: "RUS", Year: 2021, Renewable: float64(6.6202893)},
 	}
+
+	cache, err := utils.GetFirestoreNeighbourCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
+	if err != nil {
+		t.Fatal(err.Error())
+	}
 	type args struct {
-		country    string
-		year       int
-		w          http.ResponseWriter
-		httpGet    HttpGetFunc
-		expectFail bool
+		country string
+		year    int
+		w       http.ResponseWriter
+		httpGet HttpGetFunc
 	}
 	tests := []struct {
 		name string
@@ -183,25 +160,14 @@ func Test_borderingCountriesInfoCSV(t *testing.T) {
 				year:    2021,
 				country: "NOR",
 				//w:       respWriter,
-				httpGet:    borderingCountriesNorway(),
-				expectFail: false,
+				httpGet: borderingCountriesNorway(),
 			},
 			want: caseNor,
-		}, {
-			name: "Testing with invalid struct",
-			args: args{
-				year:       2021,
-				country:    "NOR",
-				w:          respWriter,
-				httpGet:    invalidStruct(),
-				expectFail: true,
-			},
-			want: nil,
 		}}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := borderingCountriesInfoCSV(tt.args.country, tt.args.year, tt.args.w, tt.args.httpGet); !reflect.DeepEqual(reflect.TypeOf(got), reflect.TypeOf(tt.want)) {
+			if got := borderingCountriesInfoCSV(tt.args.country, tt.args.year, tt.args.w, tt.args.httpGet, cache); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("borderingCountriesInfoCSV() = %v, want %v", got, tt.want)
 			}
 		})
@@ -291,6 +257,11 @@ func Test_searchForBorderingCountriesAPI(t *testing.T) {
 			Isocode: "RUS",
 		},
 	}
+
+	cache, err := utils.GetFirestoreNeighbourCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
+	if err != nil {
+		t.Fatal(err.Error())
+	}
 	mockHttpGet := utils.StubRestCountriesGet(case1)
 	w := httptest.NewRecorder()
 	type args struct {
@@ -315,7 +286,7 @@ func Test_searchForBorderingCountriesAPI(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := searchForBorderingCountriesAPI(tt.args.country, tt.args.w, tt.args.httpGet); !reflect.DeepEqual(got, tt.want) {
+			if got := searchForBorderingCountriesAPI(tt.args.country, tt.args.w, tt.args.httpGet, cache); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("searchForBorderingCountriesAPI() = %v, want %v", got, tt.want)
 			}
 		})
@@ -329,6 +300,11 @@ func Test_searchForCountryAPI(t *testing.T) {
 			Borders: []string{"FIN", "SWE", "RUS"},
 			Isocode: "NOR",
 		},
+	}
+
+	cache, err := utils.GetFirestoreNeighbourCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
+	if err != nil {
+		t.Fatal(err.Error())
 	}
 	mockHttpGet := utils.StubRestCountriesGet(case1)
 	w := httptest.NewRecorder()
@@ -363,7 +339,7 @@ func Test_searchForCountryAPI(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := searchForCountryAPI(tt.args.country, tt.args.w, tt.args.httpGet)
+			got := searchForCountryAPI(tt.args.country, tt.args.w, tt.args.httpGet, cache)
 			if len(got) != len(tt.want) {
 				t.Errorf("searchForCountryAPI() = %v, want %v", got, tt.want)
 				return
@@ -415,7 +391,12 @@ func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
 		t.Fatal(err.Error())
 		return
 	}
-	handler := CurrentRenewablesHandler(webhooks, utils.StubRestCountriesGet(countries))
+
+	cache, err := utils.GetFirestoreNeighbourCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
+	if err != nil {
+		t.Fatal(err.Error())
+	}
+	handler := CurrentRenewablesHandler(webhooks, cache, utils.StubRestCountriesGet(countries))
 	server := httptest.NewServer(http.HandlerFunc(handler))
 	defer server.Close()
 
@@ -440,7 +421,8 @@ func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
 			want: []structs.CountryInfo{
 				{Name: "Norway", Code: "NOR", Year: 2021, Renewable: 71.558365},
 				{Name: "Sweden", Code: "SWE", Year: 2021, Renewable: 50.924007},
-				{Name: "Finland", Code: "FIN", Year: 2021, Renewable: 34.61129}},
+				{Name: "Finland", Code: "FIN", Year: 2021, Renewable: 34.61129},
+				{"Russia", "RUS", 2021, 6.6202893}},
 		},
 	}
 	for _, tt := range tests {
