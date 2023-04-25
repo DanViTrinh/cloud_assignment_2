@@ -26,3 +26,43 @@ func Test_add_to_cache(t *testing.T) {
 	}
 
 }
+
+func Test_get_cache(t *testing.T) {
+	cache, err := GetFirestoreNeighbourCountryCache("../"+
+		constants.FIRESTORE_AUTHENTICATION_PATH,
+		constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
+	if err != nil {
+		t.Fatal(err.Error())
+	}
+
+	border := structs.BorderCountry{
+		Name:    structs.Name{Name: "something"},
+		Borders: []string{"abs", "abd"},
+		Isocode: "NOR",
+	}
+	err = cache.AddNeighbourCountries(border)
+	if err != nil {
+		t.Fatal(err.Error())
+	}
+
+	newBorder, err2 := cache.GetNeighbourCountries(border.Isocode)
+
+	if err2 != nil {
+		t.Fatal(err.Error())
+	}
+
+	if newBorder.Name.Name != border.Name.Name {
+		t.Fatal(err.Error())
+	}
+
+	if newBorder.Isocode != border.Isocode {
+		t.Fatal(err.Error())
+	}
+
+	// if newBorder != border {
+	// 	log.Println("not the same border returnedo")
+	// 	t.Fail()
+	//
+	// }
+
+}
