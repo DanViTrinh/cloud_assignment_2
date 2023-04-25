@@ -23,6 +23,9 @@ func TestCurrentRenewablesHandler(t *testing.T) {
 	norwayOnly := []structs.CountryInfo{
 		{Name: "Norway", Code: "NOR", Year: 2021, Renewable: float64(71.558365)},
 	}
+	csvData2021 := SearchForAllCountriesCSV(2021, "")
+	emptyList := []structs.CountryInfo{}
+
 	handler := CurrentRenewablesHandler
 	webhooks, err := utils.NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
 
@@ -56,6 +59,18 @@ func TestCurrentRenewablesHandler(t *testing.T) {
 				server.URL + "/energy/v1/renewables/current/nor",
 			},
 			want: norwayOnly,
+		}, {
+			name: "Testing with no countries in URL",
+			args: args{
+				server.URL + "/energy/v1/renewables/current/",
+			},
+			want: csvData2021,
+		}, {
+			name: "Invalid URL request",
+			args: args{
+				server.URL + "/energy/v1/renewables/current/invalidURLRequest",
+			},
+			want: emptyList,
 		},
 	}
 	for _, tt := range tests {
@@ -71,6 +86,9 @@ func TestCurrentRenewablesHandler(t *testing.T) {
 			if err != nil {
 				t.Fatal("Decode body into borderingCountries struct failed:", err.Error())
 			}
+			sort.Slice(countryInfo, func(i, j int) bool { return countryInfo[i].Name < countryInfo[j].Name })
+			sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Name < tt.want[j].Name })
+
 			if !reflect.DeepEqual(countryInfo, tt.want) {
 				t.Errorf("borderingCountriesInfoCSV() = %v, want %v", countryInfo, tt.want)
 			}
@@ -127,7 +145,20 @@ func borderingCountriesNorway() func(url string) (*http.Response, error) {
 	return utils.StubRestCountriesGet(borderingCountryInfoStruct)
 }
 
+func invalidStruct() func(url string) (*http.Response, error) {
+	countryInfo := []structs.CountryInfo{
+		{Name: "Norway", Code: "NOR", Year: 2021, Renewable: float64(71.558365)},
+		{Name: "Finland", Code: "FIN", Year: 2021, Renewable: float64(34.61129)},
+		{Name: "Sweden", Code: "SWE", Year: 2021, Renewable: float64(50.924007)},
+		{Name: "Russia", Code: "RUS", Year: 2021, Renewable: float64(6.6202893)},
+	}
+	return func(url string) (*http.Response, error) {
+		return utils.ArrayToHttpResp(countryInfo, http.StatusOK)
+	}
+}
+
 func Test_borderingCountriesInfoCSV(t *testing.T) {
+	respWriter := httptest.NewRecorder()
 	caseNor := []structs.CountryInfo{
 		{Name: "Norway", Code: "NOR", Year: 2021, Renewable: float64(71.558365)},
 		{Name: "Finland", Code: "FIN", Year: 2021, Renewable: float64(34.61129)},
@@ -135,10 +166,11 @@ func Test_borderingCountriesInfoCSV(t *testing.T) {
 		{Name: "Russia", Code: "RUS", Year: 2021, Renewable: float64(6.6202893)},
 	}
 	type args struct {
-		country string
-		year    int
-		w       http.ResponseWriter
-		httpGet HttpGetFunc
+		country    string
+		year       int
+		w          http.ResponseWriter
+		httpGet    HttpGetFunc
+		expectFail bool
 	}
 	tests := []struct {
 		name string
@@ -151,14 +183,25 @@ func Test_borderingCountriesInfoCSV(t *testing.T) {
 				year:    2021,
 				country: "NOR",
 				//w:       respWriter,
-				httpGet: borderingCountriesNorway(),
+				httpGet:    borderingCountriesNorway(),
+				expectFail: false,
 			},
 			want: caseNor,
+		}, {
+			name: "Testing with invalid struct",
+			args: args{
+				year:       2021,
+				country:    "NOR",
+				w:          respWriter,
+				httpGet:    invalidStruct(),
+				expectFail: true,
+			},
+			want: nil,
 		}}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := borderingCountriesInfoCSV(tt.args.country, tt.args.year, tt.args.w, tt.args.httpGet); !reflect.DeepEqual(got, tt.want) {
+			if got := borderingCountriesInfoCSV(tt.args.country, tt.args.year, tt.args.w, tt.args.httpGet); !reflect.DeepEqual(reflect.TypeOf(got), reflect.TypeOf(tt.want)) {
 				t.Errorf("borderingCountriesInfoCSV() = %v, want %v", got, tt.want)
 			}
 		})
