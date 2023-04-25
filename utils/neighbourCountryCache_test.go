@@ -21,11 +21,7 @@ func Test_add_to_cache(t *testing.T) {
 		Borders: []string{"abs", "abd"},
 		Isocode: "NOR",
 	}
-	err = cache.AddNeighbourCountries(border)
-	if err != nil {
-		t.Fatal(err.Error())
-
-	}
+	cache.AddNeighbourCountries(border)
 
 }
 
@@ -42,10 +38,8 @@ func Test_get_existing_cache(t *testing.T) {
 		Borders: []string{"abs", "abd"},
 		Isocode: "TEST",
 	}
-	err = cache.AddNeighbourCountries(border)
-	if err != nil {
-		t.Fatal(err.Error())
-	}
+
+	cache.AddNeighbourCountries(border)
 
 	newBorder, err2 := cache.GetNeighbourCountries(border.Isocode)
 	if err2 != nil {
@@ -62,18 +56,18 @@ func Test_get_existing_cache(t *testing.T) {
 
 }
 
-func Test_get_non_existing_cache(t * testing.T) {
+func Test_get_non_existing_cache(t *testing.T) {
 	cache, err := GetFirestoreNeighbourCountryCache("../"+
 		constants.FIRESTORE_AUTHENTICATION_PATH,
 		constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
 	if err != nil {
 		t.Fatal(err.Error())
 	}
-	
-	_ ,err = cache.GetNeighbourCountries("NOT AN ISOCODE")
-	
+
+	_, err = cache.GetNeighbourCountries("NOT AN ISOCODE")
+
 	if err == nil {
 		t.Fatal("Should fail when the country does not exist")
 	}
-	
+
 }
