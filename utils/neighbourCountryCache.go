@@ -5,6 +5,12 @@ import (
 	"fmt"
 )
 
+// TODO: RENAME
+//
+//	type CountryCache interface {
+//		AddNeighbourCountries(borderCountry structs.BorderCountry) error
+//		GetNeighbourCountries(alpha3code string) structs.BorderCountry
+//	}
 type NeighbourCountryCache struct {
 	storage Storage
 }
@@ -24,6 +30,7 @@ func (cache *NeighbourCountryCache) AddNeighbourCountries(boderCountry structs.B
 	return nil
 }
 
+// func GetFirestoreNeighbourCountryCache(authenticationFilePath, cacheCollectionName string) (CountryCache, error) {
 func GetFirestoreNeighbourCountryCache(authenticationFilePath, cacheCollectionName string) (*NeighbourCountryCache, error) {
 	storage, err := InitFirestoreCollection(authenticationFilePath, cacheCollectionName)
 	if err != nil {
