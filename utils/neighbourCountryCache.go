@@ -3,6 +3,7 @@ package utils
 import (
 	"assignment2/structs"
 	"fmt"
+	"time"
 )
 
 // TODO: RENAME
@@ -14,19 +15,25 @@ type NeighbourCountryCache struct {
 
 func (cache *NeighbourCountryCache) GetNeighbourCountries(alpha3code string) (structs.BorderCountry, error) {
 
-	var cachedCountry structs.BorderCountry
+	var cachedCountry structs.CachedNeigbhourCountry
 
 	// ? ignore whether the item is found for now
 	err, _ := cache.storage.FetchIntoItem(&cachedCountry, alpha3code)
 	if err != nil {
-		return structs.BorderCountry{}, err
+		return structs.BorderCountry{}, fmt.Errorf("failed to fetch cache: %v", err)
 	}
-	return cachedCountry, nil
+	borderCountry := cachedCountry.Item
+
+	return borderCountry, nil
 }
 
 func (cache *NeighbourCountryCache) AddNeighbourCountries(boderCountry structs.BorderCountry) error {
 	// ? IS THIS STORING TOO MUCH DATA
-	err := cache.storage.Set(boderCountry, boderCountry.Isocode)
+	cachedItem := structs.CachedNeigbhourCountry{
+		DateAdded: time.Now(),
+		Item:      boderCountry,
+	}
+	err := cache.storage.Set(cachedItem, boderCountry.Isocode)
 	if err != nil {
 		return fmt.Errorf("failed to add neibhour country to cache: %v", err)
 	}
