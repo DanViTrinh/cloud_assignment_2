@@ -36,7 +36,7 @@ type WebhookManager interface {
 }
 
 // Represents a firestore storage connection
-type firestoreStorage struct {
+type firestoreWebhooks struct {
 	fireStoreClient *firestore.Client
 	ctx             context.Context
 	collectionName  string
@@ -44,7 +44,7 @@ type firestoreStorage struct {
 
 // Add a webhook to firestoreStorage, returns the id if successful.
 // Empty string and error if the operation was not successful.
-func (webhooks *firestoreStorage) Add(webhook structs.StoredWebhook) (string, error) {
+func (webhooks *firestoreWebhooks) Add(webhook structs.StoredWebhook) (string, error) {
 	// omits the write time
 	id, _, err := webhooks.fireStoreClient.Collection(webhooks.collectionName).
 		Add(webhooks.ctx, webhook)
@@ -77,7 +77,7 @@ func (webhooks *firestoreStorage) Add(webhook structs.StoredWebhook) (string, er
 //		handle general error
 //	}
 //	display webhook
-func (webhooks *firestoreStorage) Get(id string) (structs.DisplayedWebhook, error, bool) {
+func (webhooks *firestoreWebhooks) Get(id string) (structs.DisplayedWebhook, error, bool) {
 
 	res := webhooks.fireStoreClient.Collection(webhooks.collectionName).Doc(id)
 
@@ -120,7 +120,7 @@ func (webhooks *firestoreStorage) Get(id string) (structs.DisplayedWebhook, erro
 //		 handle error
 //	}
 //	display webhooks
-func (webhooks *firestoreStorage) GetAll() ([]structs.DisplayedWebhook, error) {
+func (webhooks *firestoreWebhooks) GetAll() ([]structs.DisplayedWebhook, error) {
 
 	// TODO: use get all instead of this slow method.
 
@@ -161,14 +161,14 @@ func (webhooks *firestoreStorage) GetAll() ([]structs.DisplayedWebhook, error) {
 
 // Close the firestore client
 // Returns error if operation failed.
-func (webhooks *firestoreStorage) Close() error {
+func (webhooks *firestoreWebhooks) Close() error {
 	return webhooks.fireStoreClient.Close()
 }
 
 // Remove a webhook with id
 // Returns error if the operation failed.
 // Does not return error if the id was not found or the operation succeeded.
-func (webhooks *firestoreStorage) Remove(id string) error {
+func (webhooks *firestoreWebhooks) Remove(id string) error {
 	_, err := webhooks.fireStoreClient.Collection(webhooks.collectionName).Doc(id).Delete(webhooks.ctx)
 
 	if err != nil {
@@ -181,7 +181,7 @@ func (webhooks *firestoreStorage) Remove(id string) error {
 // Invokes a webhook event. The method should be called every time a country
 // is retrieved/called upon. The method will increment the current calls value
 // in the firestore.
-func (webhooks *firestoreStorage) InvokeCountryEvent(country string) {
+func (webhooks *firestoreWebhooks) InvokeCountryEvent(country string) {
 
 	// TODO: use sql queries instead
 	// TODO: reduce nesting
@@ -208,7 +208,8 @@ func (webhooks *firestoreStorage) InvokeCountryEvent(country string) {
 			return
 		}
 
-		if webhook.Country == strings.ToUpper(country) || len(webhook.Country) == 0 {
+		if strings.EqualFold(webhook.Country, country) || len(webhook.Country) == 0 {
+
 			_, err := doc.Ref.Update(webhooks.ctx,
 				[]firestore.Update{{
 					Path: "CurrentCalls", Value: webhook.CurrentCalls + 1}})
@@ -247,7 +248,7 @@ func (webhooks *firestoreStorage) InvokeCountryEvent(country string) {
 //todo look at this method again, might bee a better way to get/return codes
 
 // Status returns a code representing the status of the firestore client,
-func (webhooks *firestoreStorage) Status() int {
+func (webhooks *firestoreWebhooks) Status() int {
 	iter := webhooks.fireStoreClient.Collection(webhooks.collectionName).Documents(webhooks.ctx)
 	defer iter.Stop()
 
@@ -272,7 +273,7 @@ func (webhooks *firestoreStorage) Status() int {
 
 // CountWebhooks is a method that counts the amount of webhooks in the collection. it does this by counting the amount
 // of Documents
-func (webhooks *firestoreStorage) CountWebHooks() (int, error) {
+func (webhooks *firestoreWebhooks) CountWebHooks() (int, error) {
 	iter := webhooks.fireStoreClient.Collection(webhooks.collectionName).Documents(webhooks.ctx)
 	defer iter.Stop()
 	count := 0
@@ -296,7 +297,7 @@ func (webhooks *firestoreStorage) CountWebHooks() (int, error) {
 // error is returned otherwise.
 func NewWebhookManager(authenticationFilePath, collectionName string) (WebhookManager, error) {
 
-	storage := firestoreStorage{}
+	storage := firestoreWebhooks{}
 	storage.ctx = context.Background()
 	storage.collectionName = collectionName
 

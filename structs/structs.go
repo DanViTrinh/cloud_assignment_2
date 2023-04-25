@@ -65,6 +65,6 @@ type StoredWebhook struct {
 type DisplayedWebhook struct {
 	WebHookId string `json:"webhook_id"`
 	Url       string `json:"url"`
-	Country   string `json:"country"`
+	Country   string `json:"country,omitempty"`
 	Calls     int    `json:"calls"`
 }

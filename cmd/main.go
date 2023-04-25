@@ -26,11 +26,6 @@ func main() {
 	getTime := func() float64 {
 		return handlers.GetTime()
 	}
-	getWebhooks := func() int {
-		//TODO: function is not implemented yet so a hardcoded value is returned
-		//return handlers.GetWebhooks()
-		return 5
-	}
 	getVersion := func() string {
 		return handlers.VERSION_NUMBER
 	}
@@ -53,6 +48,16 @@ func main() {
 			log.Fatal("Failed to close firebase client", err)
 		}
 	}()
+
+	getWebhooks := func() int {
+		//TODO: function is not implemented yet so a hardcoded value is returned
+		allWebhooks, err := webhooks.GetAll()
+		numberOfWebhooks := len(allWebhooks)
+		if err != nil {
+			log.Fatal("Error getting webhooks from firebase")
+		}
+		return numberOfWebhooks
+	}
 
 	//The handlers used in this application
 	http.HandleFunc(handlers.STATUS_ENDPOINT_PATH, handlers.StatusHandler(
