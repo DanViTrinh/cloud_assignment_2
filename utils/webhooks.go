@@ -31,7 +31,7 @@ type WebhookManager interface {
 	Close() error
 	Remove(id string) error
 	InvokeCountryEvent(country string)
-	Status() codes.Code
+	Status() int
 	CountWebHooks() (int, error)
 }
 
@@ -247,17 +247,24 @@ func (webhooks *firestoreStorage) InvokeCountryEvent(country string) {
 //todo look at this method again, might bee a better way to get/return codes
 
 // Status returns a code representing the status of the firestore client,
-func (webhooks *firestoreStorage) Status() codes.Code {
+func (webhooks *firestoreStorage) Status() int {
 	iter := webhooks.fireStoreClient.Collection(webhooks.collectionName).Documents(webhooks.ctx)
 	defer iter.Stop()
-	doc, err := iter.Next()
+
+	//TODO: Find a way to not get all webhooks.
+	_, err := iter.GetAll()
+
+	statusCode := 0
 	if err != nil {
-		return status.Code(err)
+		if status.Code(err) == codes.NotFound {
+			statusCode = http.StatusNotFound
+		} else {
+			statusCode = http.StatusServiceUnavailable
+		}
+	} else {
+		statusCode = http.StatusOK
 	}
-	if doc == nil {
-		return codes.NotFound
-	}
-	return codes.OK
+	return statusCode
 }
 
 //todo This might want to be changed later as it can be expensive to read every document just to count them.
