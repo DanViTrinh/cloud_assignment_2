@@ -23,6 +23,9 @@ func TestCurrentRenewablesHandler(t *testing.T) {
 	norwayOnly := []structs.CountryInfo{
 		{Name: "Norway", Code: "NOR", Year: 2021, Renewable: float64(71.558365)},
 	}
+	csvData2021 := SearchForAllCountriesCSV(2021, "")
+	emptyList := []structs.CountryInfo{}
+
 	handler := CurrentRenewablesHandler
 	webhooks, err := utils.NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
 
@@ -56,6 +59,18 @@ func TestCurrentRenewablesHandler(t *testing.T) {
 				server.URL + "/energy/v1/renewables/current/nor",
 			},
 			want: norwayOnly,
+		}, {
+			name: "Testing with no countries in URL",
+			args: args{
+				server.URL + "/energy/v1/renewables/current/",
+			},
+			want: csvData2021,
+		}, {
+			name: "Invalid URL request",
+			args: args{
+				server.URL + "/energy/v1/renewables/current/invalidURLRequest",
+			},
+			want: emptyList,
 		},
 	}
 	for _, tt := range tests {
@@ -71,6 +86,9 @@ func TestCurrentRenewablesHandler(t *testing.T) {
 			if err != nil {
 				t.Fatal("Decode body into borderingCountries struct failed:", err.Error())
 			}
+			sort.Slice(countryInfo, func(i, j int) bool { return countryInfo[i].Name < countryInfo[j].Name })
+			sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Name < tt.want[j].Name })
+
 			if !reflect.DeepEqual(countryInfo, tt.want) {
 				t.Errorf("borderingCountriesInfoCSV() = %v, want %v", countryInfo, tt.want)
 			}
