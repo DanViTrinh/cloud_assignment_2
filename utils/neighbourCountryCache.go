@@ -5,6 +5,7 @@ import (
 	"assignment2/structs"
 	"errors"
 	"fmt"
+	"log"
 	"time"
 )
 
@@ -36,7 +37,7 @@ func (cache *NeighbourCountryCache) GetNeighbourCountries(alpha3code string) (st
 }
 
 // AddNeighbourCountries adds a BoderCountry to the cache.
-func (cache *NeighbourCountryCache) AddNeighbourCountries(boderCountry structs.BorderCountry) error {
+func (cache *NeighbourCountryCache) AddNeighbourCountries(boderCountry structs.BorderCountry) {
 	// ? IS THIS STORING TOO MUCH DATA
 	cachedItem := structs.CachedNeigbhourCountry{
 		DateAdded: time.Now(),
@@ -44,10 +45,8 @@ func (cache *NeighbourCountryCache) AddNeighbourCountries(boderCountry structs.B
 	}
 	err := cache.storage.Set(cachedItem, boderCountry.Isocode)
 	if err != nil {
-		return fmt.Errorf("failed to add neibhour country to cache: %v", err)
+		log.Printf("failed to add neigbhour country to cache: %v", err)
 	}
-
-	return nil
 }
 
 func GetFirestoreNeighbourCountryCache(authenticationFilePath, cacheCollectionName string) (*NeighbourCountryCache, error) {
