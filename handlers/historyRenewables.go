@@ -28,6 +28,7 @@ func HistoryRenewablesHandler(webhooks utils.WebhookManager) func(w http.Respons
 	}
 }
 
+//TODO maybe make queries case insensitive
 func histHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.WebhookManager) {
 	urlInfo := strings.Split(strings.TrimSuffix(r.URL.Path, "/"), "/")
 	countryStr := ""
@@ -94,7 +95,6 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.Webho
 
 func sortByValue(records *[]structs.RRecord) {
 	sort.Slice(*records, func(i, j int) bool { return (*records)[i].GetRenewable() < (*records)[j].GetRenewable() })
-	log.Println(records)
 }
 
 // GetRecordsBetweenDates takes an array of CountryInfo structs and returns a
