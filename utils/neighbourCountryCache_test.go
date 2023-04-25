@@ -6,6 +6,8 @@ import (
 	"testing"
 )
 
+// TODO: should be improved only simple tests
+
 func Test_add_to_cache(t *testing.T) {
 	cache, err := GetFirestoreNeighbourCountryCache("../"+
 		constants.FIRESTORE_AUTHENTICATION_PATH,
@@ -19,15 +21,11 @@ func Test_add_to_cache(t *testing.T) {
 		Borders: []string{"abs", "abd"},
 		Isocode: "NOR",
 	}
-	err = cache.AddNeighbourCountries(border)
-	if err != nil {
-		t.Fatal(err.Error())
-
-	}
+	cache.AddNeighbourCountries(border)
 
 }
 
-func Test_get_cache(t *testing.T) {
+func Test_get_existing_cache(t *testing.T) {
 	cache, err := GetFirestoreNeighbourCountryCache("../"+
 		constants.FIRESTORE_AUTHENTICATION_PATH,
 		constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
@@ -38,17 +36,14 @@ func Test_get_cache(t *testing.T) {
 	border := structs.BorderCountry{
 		Name:    structs.Name{Name: "something"},
 		Borders: []string{"abs", "abd"},
-		Isocode: "NOR",
+		Isocode: "TEST",
 	}
-	err = cache.AddNeighbourCountries(border)
-	if err != nil {
-		t.Fatal(err.Error())
-	}
+
+	cache.AddNeighbourCountries(border)
 
 	newBorder, err2 := cache.GetNeighbourCountries(border.Isocode)
-
 	if err2 != nil {
-		t.Fatal(err.Error())
+		t.Fatal(err2.Error())
 	}
 
 	if newBorder.Name.Name != border.Name.Name {
@@ -59,10 +54,20 @@ func Test_get_cache(t *testing.T) {
 		t.Fatal(err.Error())
 	}
 
-	// if newBorder != border {
-	// 	log.Println("not the same border returnedo")
-	// 	t.Fail()
-	//
-	// }
+}
+
+func Test_get_non_existing_cache(t *testing.T) {
+	cache, err := GetFirestoreNeighbourCountryCache("../"+
+		constants.FIRESTORE_AUTHENTICATION_PATH,
+		constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
+	if err != nil {
+		t.Fatal(err.Error())
+	}
+
+	_, err = cache.GetNeighbourCountries("NOT AN ISOCODE")
+
+	if err == nil {
+		t.Fatal("Should fail when the country does not exist")
+	}
 
 }

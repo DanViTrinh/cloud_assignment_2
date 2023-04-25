@@ -1,5 +1,7 @@
 package structs
 
+import "time"
+
 // Status
 // A struct for status
 type Status struct {
@@ -67,4 +69,12 @@ type DisplayedWebhook struct {
 	Url       string `json:"url"`
 	Country   string `json:"country,omitempty"`
 	Calls     int    `json:"calls"`
+}
+
+// TODO: make more general instead of holding Bordercountyr try holding interface
+type CachedNeigbhourCountry struct {
+	DateAdded time.Time
+	// DateAdded int
+	// TimeStamp firestore.ServerTime
+	Item BorderCountry
 }

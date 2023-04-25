@@ -1,8 +1,12 @@
 package utils
 
 import (
+	"assignment2/constants"
 	"assignment2/structs"
+	"errors"
 	"fmt"
+	"log"
+	"time"
 )
 
 // TODO: RENAME
@@ -10,28 +14,39 @@ type NeighbourCountryCache struct {
 	storage Storage
 }
 
-// TODO: ADD TIME
-
+// GetNeighbourCountries retrieves a neigbhour country from the cache.
+// If it is not available or an error occured it will return an errror
 func (cache *NeighbourCountryCache) GetNeighbourCountries(alpha3code string) (structs.BorderCountry, error) {
 
-	var cachedCountry structs.BorderCountry
+	var cachedCountry structs.CachedNeigbhourCountry
 
 	// ? ignore whether the item is found for now
 	err, _ := cache.storage.FetchIntoItem(&cachedCountry, alpha3code)
 	if err != nil {
-		return structs.BorderCountry{}, err
+		return structs.BorderCountry{}, fmt.Errorf("failed to fetch cache: %v", err)
 	}
-	return cachedCountry, nil
+
+	// check if the cached border country is recent enough
+	if time.Since(cachedCountry.DateAdded) > constants.UPDATE_TIME_FOR_BORDER_COUNTRY_CACHE {
+		return structs.BorderCountry{}, errors.New("the item found in cache is too old ")
+	}
+
+	borderCountry := cachedCountry.Item
+
+	return borderCountry, nil
 }
 
-func (cache *NeighbourCountryCache) AddNeighbourCountries(boderCountry structs.BorderCountry) error {
+// AddNeighbourCountries adds a BoderCountry to the cache.
+func (cache *NeighbourCountryCache) AddNeighbourCountries(boderCountry structs.BorderCountry) {
 	// ? IS THIS STORING TOO MUCH DATA
-	err := cache.storage.Set(boderCountry, boderCountry.Isocode)
-	if err != nil {
-		return fmt.Errorf("failed to add neibhour country to cache: %v", err)
+	cachedItem := structs.CachedNeigbhourCountry{
+		DateAdded: time.Now(),
+		Item:      boderCountry,
 	}
-
-	return nil
+	err := cache.storage.Set(cachedItem, boderCountry.Isocode)
+	if err != nil {
+		log.Printf("failed to add neigbhour country to cache: %v", err)
+	}
 }
 
 func GetFirestoreNeighbourCountryCache(authenticationFilePath, cacheCollectionName string) (*NeighbourCountryCache, error) {
