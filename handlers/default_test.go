@@ -46,7 +46,6 @@ func TestDefaultHandler(t *testing.T) {
 </body>
 </html>`
 
-	// Compare the response body with the expected output.
 	if rr.Body.String() != expectedOutput {
 		t.Errorf("handler returned unexpected body: got %v want %v", rr.Body.String(), expectedOutput)
 	}
