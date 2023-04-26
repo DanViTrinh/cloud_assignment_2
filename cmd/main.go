@@ -50,9 +50,7 @@ func main() {
 	}()
 
 	getWebhooks := func() int {
-		//TODO: function is not implemented yet so a hardcoded value is returned
-		allWebhooks, err := webhooks.GetAll()
-		numberOfWebhooks := len(allWebhooks)
+		numberOfWebhooks, err := webhooks.CountWebHooks()
 		if err != nil {
 			log.Fatal("Error getting webhooks from firebase")
 		}

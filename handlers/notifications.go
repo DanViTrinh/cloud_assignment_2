@@ -5,6 +5,7 @@ import (
 	"assignment2/structs"
 	"assignment2/utils"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -60,6 +61,15 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 		http.Error(w, "Invalid webhook body", http.StatusBadRequest)
 		return
 	}
+
+	event, err := getEventQuery(r)
+
+	if err != nil {
+		log.Println("An error occurred when getting event query: ", err.Error())
+		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+		return
+	}
+	webhook.Event = event
 
 	// check if the correct struct is given
 
@@ -216,11 +226,17 @@ func getWebhooks(w http.ResponseWriter, r *http.Request,
 		id = urlSplit[4]
 	}
 
+	query, err := getEventQuery(r)
+	if err != nil {
+		log.Println("Error with getting the event query: ", err)
+		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+		return
+	}
+
 	webhooksFound := make([]structs.DisplayedWebhook, 0)
-	var err error
 
 	if strings.Compare("", id) != 0 {
-		webhook, err, notOk := webhooks.Get(id)
+		webhook, err, notOk := webhooks.Get(query, id)
 		if err != nil {
 			if notOk {
 				log.Println("Error when getting webhook by id: ", err)
@@ -231,7 +247,7 @@ func getWebhooks(w http.ResponseWriter, r *http.Request,
 			webhooksFound = append(webhooksFound, webhook)
 		}
 	} else {
-		webhooksFound, err = webhooks.GetAll()
+		webhooksFound, err = webhooks.GetAll(query)
 		if err != nil {
 			log.Println(err)
 		}
@@ -246,4 +262,19 @@ func getWebhooks(w http.ResponseWriter, r *http.Request,
 			http.StatusInternalServerError)
 		return
 	}
+}
+
+// getQuery
+// Gets the event type from URL based on query
+func getEventQuery(r *http.Request) (string, error) {
+	query := r.URL.Query().Get(constants.EVENT_QUERY)
+	switch query {
+	case constants.COUNTRY_EVENT, "":
+		return constants.COUNTRY_EVENT, nil
+	case constants.ENDPOINT_EVENT:
+		return constants.ENDPOINT_EVENT, nil
+	default:
+		return "", errors.New("invalid query type")
+	}
+
 }

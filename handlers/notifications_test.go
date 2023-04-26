@@ -6,15 +6,14 @@ import (
 	"assignment2/utils"
 	"bytes"
 	"encoding/json"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"io"
 	"log"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"testing"
-
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 // TestHttpNotificationsGet
@@ -186,7 +185,7 @@ func Test_registerWebhook(t *testing.T) {
 			}()
 
 			//get the webhook that was posted from the database
-			webhook, err, _ := webhooks.Get(output["webhook_id"])
+			webhook, err, _ := webhooks.Get(tt.args.webhook.Event, output["webhook_id"])
 			if err != nil {
 				t.Fatal(err.Error())
 			}
@@ -213,12 +212,14 @@ func Test_HttpNotificationsRemove(t *testing.T) {
 	if err != nil {
 		t.Fatal("Failed to initialize webhooks", err.Error())
 	}
+	webhookEvent := constants.COUNTRY_EVENT
 	//adds the webhook
 	id, err := webhooks.Add(structs.StoredWebhook{
 		Url:          "testtest.test",
 		Country:      "nor",
 		Calls:        1,
 		CurrentCalls: 0,
+		Event:        webhookEvent,
 	})
 	if err != nil {
 		t.Fatal(err.Error())
@@ -238,7 +239,7 @@ func Test_HttpNotificationsRemove(t *testing.T) {
 		t.Fatal(err.Error())
 	}
 	//gets the webhook to check if it is deleted
-	_, err, found := webhooks.Get(id)
+	_, err, found := webhooks.Get(webhookEvent, id)
 	if status.Code(err) != codes.NotFound {
 		t.Errorf(err.Error())
 	}
