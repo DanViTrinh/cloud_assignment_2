@@ -17,7 +17,7 @@ type RRecord interface {
 }
 
 // CountryInfo is a struct that is the general representation of a record of
-//country info. It is mainly used to send information to clients
+// country info. It is mainly used to send information to clients
 type CountryInfo struct {
 	Name      string
 	Code      string
@@ -29,8 +29,8 @@ func (c CountryInfo) GetRenewable() float64 {
 	return c.Renewable
 }
 
-//CountryInfoAverage is a struct that represents a country's average renewables
-//over certain period
+// CountryInfoAverage is a struct that represents a country's average renewables
+// over certain period
 type CountryInfoAverage struct {
 	Name      string  `json:"name"`
 	Code      string  `json:"isoCode"`
@@ -60,6 +60,7 @@ type StoredWebhook struct {
 	Country      string `json:"country,omitempty"` // country webhook is registered at
 	Calls        int    `json:"calls"`             // amount of country calls before invocation
 	CurrentCalls int    `json:"-"`                 // current amount of calls for country
+	Event        string `json:"event"`             // The event that the webhook is subscribed for
 }
 
 // Same webhook as StoredWebhook except it omits the CurrentCalls field
