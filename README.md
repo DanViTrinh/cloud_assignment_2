@@ -2,10 +2,12 @@ TODO: add stuff
 ##Table of contents
 1. [ Introduction ](#1-introduction)
 2. [ How to build. ](#2-how-to-build)
-3. [Endpoints ](#3-endpoints)
+3. [Dependencies](#3-dependencies)
+4. [Endpoints ](#4-endpoints)
    1. [current Renewable](#current-renewables)
    2. [history Renewables](#history-renewables)
-   3. [status](#history-renewables)
+   3. [status](#status)
+5. [Testing](#5-testing)
 
 
 <a name="intro"></a>
@@ -30,7 +32,7 @@ energy/v1/notifications/
 energy/v1/status/
 ```
 <a name="build"></a>
-## 2 How to build
+## 2. How to build
 Rebuild and run docker in the background:
 ```
 sudo docker compose build
@@ -38,14 +40,29 @@ sudo docker compose up -d
 ```
 The application will now run on port 8080
 <a name="endpoint"></a>
-## 3 endpoints
+
+## 3. Dependencies
+This endpoint uses one other third party service for information collection.
+This service is the rest countries api. Which is used for finding borders of countries.
+For this project we use a NTNU internal version of the api found at the address:
+``http://129.241.150.113:8080/``
+
+The service also relies on **Firestore** for data persistence. This database is only used
+for webhook persistence as they are the only non-third-party data that changes during runtime.
+
+The information on country information is stored internally as a csv file. This
+was chosen as putting the data on firebase would lead to an unnecessary load on the
+firebase storage. In addition, the file is relatively lightweight so bundling with
+the project has a low weight cost.
+
+## 4. Endpoints
 This section will give an introduction into what the endpoints do and how to use them
 #### Current renewables
 Current renewables is an endpoint that serves to give the user the "current" status of renewable energy
 in a given country. Current is defined as the most recent entries into the dataset, which is currently 2021.
 
 An example request for a given country can be: <br />
-**energy/v1/renewables/current/nor**<br />
+**energy/v1/renewables/current/{country}**<br />
 which gives the response in json format as:
 ````json
 [
@@ -59,7 +76,7 @@ which gives the response in json format as:
 ````
 This endpoint can also be queried to showcase the country's neighbours alongside it 
 using requests such as: <br />
-**energy/v1/renewables/current/nor?neighbours=true** <br />
+**energy/v1/renewables/current/{country}?neighbours=true** <br />
 which gives the following response: <br />
 ````json
 [
@@ -94,7 +111,7 @@ History renewables is an endpoint that enables queries of a country's historic r
 The endpoint can be given requests for specific countries or for the average of all countries. <br />
 
 An example request for a given country can be: <br />
-**energy/v1/renewables/history/nor** <br />
+**energy/v1/renewables/history/{country}** <br />
 which gives the response in json format as:
 
 ````json
@@ -161,5 +178,58 @@ The status codes and the amount of webhooks can change depending on the
 status of the services and the amount of webhooks that are up.
 
 #### Notification 
+The notification endpoint serves the purpose of allowing users to register webhooks 
+to get notifications when endpoints are called. The endpoint also allows users to delete
+webhooks and request info for a given webhook
 
--
+To create a new webhook the user needs to send a **POST** request with a json object of the form:
+
+````json
+{
+   "url": "example.com",
+   "country": "NOR",
+   "calls": 5
+}
+````
+This request will be answered with the id of the webhook on the server:
+````json
+{
+    "webhook_id": "somerandomstring"
+}
+````
+To delete a webhook the user only needs to send a **DELETE** request on the form: <br />
+**energy/v1/notifications/{id}"**
+
+To view a registered webhook the ser can send a **GET** request on the form: <br />
+**energy/v1/notifications/{id}** <br />
+which will give the following response if the webhook was found:
+````json
+{
+   "url": "Sample.com",
+   "country": "NOR",
+   "calls": 5
+}
+````
+On a webhook **TRIGGER** the webhook will send a payload to the webhook url.
+The message will be a json post request on the form:
+````json
+{
+  "webhook_id": "somerandomidstring",
+  "country": "nor",
+  "calls": 1
+}
+````
+
+## 5. Testing
+To avoid unnecessary requests the test all implement stubbing of the third party api's
+this is done in the application through dependency injection for the requests.
+
+Methods that do http request do this through an interface that is passed into it.
+for the tests a "stubbed" implementation of this interface is then used instead of
+the actual http request. In practise this means using a function that returns some
+predetermined data for a given http request url.
+
+Because the firestore database is not considered a third party this service is not stubbed.
+To separate test calls from real calls we use test collections in the database for our service.
+These test collections are utilized by passing in the database handler with a different collection
+into the functions during tests.

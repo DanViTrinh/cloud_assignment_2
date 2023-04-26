@@ -60,6 +60,7 @@ type StoredWebhook struct {
 	Country      string `json:"country,omitempty"` // country webhook is registered at
 	Calls        int    `json:"calls"`             // amount of country calls before invocation
 	CurrentCalls int    `json:"-"`                 // current amount of calls for country
+	Event        string `json:"event"`             // The event that the webhook is subscribed for
 }
 
 // Same webhook as StoredWebhook except it omits the CurrentCalls field
@@ -69,6 +70,7 @@ type DisplayedWebhook struct {
 	Url       string `json:"url"`
 	Country   string `json:"country,omitempty"`
 	Calls     int    `json:"calls"`
+	Event     string `json:"event"`
 }
 
 // TODO: make more general instead of holding Bordercountyr try holding interface

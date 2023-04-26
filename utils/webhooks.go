@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"assignment2/constants"
 	"assignment2/structs"
 	"bytes"
 	"context"
@@ -235,6 +236,73 @@ func (webhooks *firestoreWebhooks) InvokeCountryEvent(country string) {
 					Webhook_id: doc.Ref.ID,
 					Country:    webhook.Country,
 					Calls:      webhook.CurrentCalls + 1,
+				}
+
+				go triggerWebhook(webhook.Url, "application/json", responseStruct)
+			}
+
+		}
+
+	}
+}
+
+// InvokeEndpointEvent
+// Invokes a webhook event. The method should be called every time a endpoint
+// is called upon. The method will increment the current calls value
+// in the firestore.
+func (webhooks *firestoreWebhooks) InvokeEndpointEvent() {
+
+	// TODO: use sql queries instead
+	// TODO: reduce nesting
+	iter := webhooks.fireStoreClient.Collection(webhooks.collectionName).Documents(webhooks.ctx)
+	defer iter.Stop()
+
+	/// loop through everything in collection
+	for {
+		doc, err := iter.Next()
+
+		if err == iterator.Done {
+			break
+		}
+
+		if err != nil {
+			log.Printf("failed to connect to firestore or iterate through collection: %v", err)
+			return
+		}
+
+		var webhook structs.StoredWebhook
+		err = doc.DataTo(&webhook)
+		if err != nil {
+			log.Printf("failed to convert webhook to struct: %v", err)
+			return
+		}
+
+		if strings.EqualFold(constants.COUNTRY_EVENT, webhook.Event) && len(webhook.Country) == 0 {
+			_, err := doc.Ref.Update(webhooks.ctx,
+				[]firestore.Update{{
+					Path: "CurrentCalls", Value: webhook.CurrentCalls + 1}})
+			if err != nil {
+				log.Printf("failed to update webhook: %v", err)
+				return
+			}
+
+			if webhook.Calls < 1 {
+				log.Printf("invalid webhook calls field."+
+					"Value should be nonzero positive, but %d was found.",
+					webhook.Calls)
+				return
+			}
+
+			if (webhook.CurrentCalls+1)%webhook.Calls == 0 {
+				// Trigger webhook
+				responseStruct := struct {
+					Webhook_id string `json:"webhook_id"`
+					Calls      int    `json:"calls"`
+					EventType  string `json:"EventType"`
+				}{
+					Webhook_id: doc.Ref.ID,
+					Calls:      webhook.CurrentCalls + 1,
+					EventType:  webhook.Event,
 				}
 
 				go triggerWebhook(webhook.Url, "application/json", responseStruct)
