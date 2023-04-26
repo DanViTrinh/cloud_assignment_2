@@ -7,14 +7,13 @@ import (
 )
 
 func TestDefaultHandler(t *testing.T) {
-	req, err := http.NewRequest("GET", "/path", nil)
+	req, err := http.NewRequest("GET", "/", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	rr := httptest.NewRecorder()
 	handler := http.HandlerFunc(DefaultHandler)
-
 	handler.ServeHTTP(rr, req)
 
 	if status := rr.Code; status != http.StatusOK {

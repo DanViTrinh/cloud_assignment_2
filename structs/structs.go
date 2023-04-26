@@ -51,6 +51,7 @@ type Name struct {
 	Name string `json:"common"`
 }
 
+// StoredWebhook
 // Represents how a webhook is stored.
 // webhook is registered on amount of calls in a certain country.
 // Field Calls represents how many times a country has to be called before the
@@ -63,6 +64,7 @@ type StoredWebhook struct {
 	Event        string `json:"event"`             // The event that the webhook is subscribed for
 }
 
+// DisplayedWebhook
 // Same webhook as StoredWebhook except it omits the CurrentCalls field
 // and include the WebhookId field.
 type DisplayedWebhook struct {
@@ -74,7 +76,7 @@ type DisplayedWebhook struct {
 }
 
 // TODO: make more general instead of holding Bordercountyr try holding interface
-type CachedNeigbhourCountry struct {
+type CachedNeighbourCountry struct {
 	DateAdded time.Time
 	// DateAdded int
 	// TimeStamp firestore.ServerTime
