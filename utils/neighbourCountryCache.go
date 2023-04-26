@@ -11,6 +11,7 @@ import (
 
 	firestore "cloud.google.com/go/firestore"
 	firebase "firebase.google.com/go"
+	"google.golang.org/api/iterator"
 	"google.golang.org/api/option"
 )
 
@@ -19,6 +20,7 @@ import (
 type NeighbourCountryCache interface {
 	Get(alpha3code string) (structs.BorderCountry, error)
 	Set(borderCountry structs.BorderCountry)
+	Clear() error
 }
 type firestoreCountryCache struct {
 	firestoreClient *firestore.Client
@@ -73,6 +75,28 @@ func (cache *firestoreCountryCache) Set(boderCountry structs.BorderCountry) {
 		log.Printf("error adding item to storage: %v", err)
 	}
 
+}
+
+// Clear clears the collection of the current cached borders
+// it is mainly used for testing and cleanup
+func (cache *firestoreCountryCache) Clear() error {
+
+	iter := cache.firestoreClient.Collection(cache.collectionName).Documents(cache.ctx)
+	bulkRemover := cache.firestoreClient.BulkWriter(cache.ctx)
+	for {
+		doc, err := iter.Next()
+
+		if err == iterator.Done {
+			break
+		}
+		_, err = bulkRemover.Delete(doc.Ref)
+		if err != nil {
+			return err
+		}
+
+	}
+	bulkRemover.Flush()
+	return nil
 }
 
 func GetCountryCache(authenticationFilePath, collectionName string) (NeighbourCountryCache, error) {
