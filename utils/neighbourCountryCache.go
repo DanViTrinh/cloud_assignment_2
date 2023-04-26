@@ -21,6 +21,7 @@ type NeighbourCountryCache interface {
 	Get(alpha3code string) (structs.BorderCountry, error)
 	Set(borderCountry structs.BorderCountry)
 	Clear() error
+	Close()
 }
 type firestoreCountryCache struct {
 	firestoreClient *firestore.Client
@@ -97,6 +98,13 @@ func (cache *firestoreCountryCache) Clear() error {
 	}
 	bulkRemover.Flush()
 	return nil
+}
+
+func (cache *firestoreCountryCache) Close(){
+	err := cache.firestoreClient.Close()
+	if err != nil {
+		log.Printf("failed to close cache: %v",err)
+	}
 }
 
 func GetCountryCache(authenticationFilePath, collectionName string) (NeighbourCountryCache, error) {
