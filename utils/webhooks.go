@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -27,8 +28,8 @@ import (
 // Unified way of accessing webhooks
 type WebhookManager interface {
 	Add(webhook structs.StoredWebhook) (string, error)
-	Get(id string) (structs.DisplayedWebhook, error, bool)
-	GetAll() ([]structs.DisplayedWebhook, error)
+	Get(eventType, id string) (structs.DisplayedWebhook, error, bool)
+	GetAll(eventType string) ([]structs.DisplayedWebhook, error)
 	Close() error
 	Remove(id string) error
 	InvokeCountryEvent(country string)
@@ -78,7 +79,7 @@ func (webhooks *firestoreWebhooks) Add(webhook structs.StoredWebhook) (string, e
 //		handle general error
 //	}
 //	display webhook
-func (webhooks *firestoreWebhooks) Get(id string) (structs.DisplayedWebhook, error, bool) {
+func (webhooks *firestoreWebhooks) Get(eventType, id string) (structs.DisplayedWebhook, error, bool) {
 
 	res := webhooks.fireStoreClient.Collection(webhooks.collectionName).Doc(id)
 
@@ -103,6 +104,10 @@ func (webhooks *firestoreWebhooks) Get(id string) (structs.DisplayedWebhook, err
 			true
 	}
 
+	if !strings.EqualFold(webhook.Event, eventType) {
+		return structs.DisplayedWebhook{}, errors.New("could not find the webhook"), false
+	}
+
 	return webhook, nil, true
 }
 
@@ -121,7 +126,7 @@ func (webhooks *firestoreWebhooks) Get(id string) (structs.DisplayedWebhook, err
 //		 handle error
 //	}
 //	display webhooks
-func (webhooks *firestoreWebhooks) GetAll() ([]structs.DisplayedWebhook, error) {
+func (webhooks *firestoreWebhooks) GetAll(eventType string) ([]structs.DisplayedWebhook, error) {
 
 	// TODO: use get all instead of this slow method.
 
@@ -154,7 +159,9 @@ func (webhooks *firestoreWebhooks) GetAll() ([]structs.DisplayedWebhook, error) 
 			return nil,
 				fmt.Errorf("failed to convert webhook map to struct: %v", err)
 		}
-		foundWebhooks = append(foundWebhooks, webhook)
+		if strings.EqualFold(webhook.Event, eventType) {
+			foundWebhooks = append(foundWebhooks, webhook)
+		}
 	}
 
 	return foundWebhooks, nil
