@@ -70,7 +70,6 @@ type DisplayedWebhook struct {
 	Url       string `json:"url"`
 	Country   string `json:"country,omitempty"`
 	Calls     int    `json:"calls"`
-	Event     string `json:"event"`
 }
 
 // TODO: make more general instead of holding Bordercountyr try holding interface
