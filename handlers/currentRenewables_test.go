@@ -371,7 +371,7 @@ func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
 	countries := []structs.BorderCountry{
 		{
 			Name:    structs.Name{Name: "Norway"},
-			Borders: []string{"FIN", "SWE"},
+			Borders: []string{"FIN", "SWE", "RUS"},
 			Isocode: "NOR",
 		},
 		{
@@ -381,9 +381,12 @@ func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
 		},
 		{
 			Name:    structs.Name{Name: "Finland"},
-			Borders: []string{"NOR", "SWE"},
+			Borders: []string{"NOR", "SWE", "RUS"},
 			Isocode: "FIN",
 		},
+		{Name: structs.Name{Name: "Russia"},
+			Borders: []string{"AZE", "BLR", "CHN", "EST", "FIN", "GEO", "KAZ", "PRK", "LVA", "LTU", "MNG", "NOR", "POL", "UKR"},
+			Isocode: "RUS"},
 	}
 	webhooks, err := utils.NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
 	if err != nil {
