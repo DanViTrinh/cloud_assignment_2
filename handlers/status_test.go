@@ -84,8 +84,8 @@ func Test_Status(t *testing.T) {
 	}
 }
 
-//servers
-//Test cases for status codes that the servers can return
+// servers
+// Test cases for status codes that the servers can return
 func server(statusCode int) func(url string) (*http.Response, error) {
 	countriesApiStatusCode := statusCode
 
@@ -102,13 +102,13 @@ func notificationDB(webhooks utils.WebhookManager) func() int {
 	}
 }
 
-//compareUrl
-//Compares url to find out which endpoint to send status code for
+// compareUrl
+// Compares url to find out which endpoint to send status code for
 func stubResponseForCountryAPI(buf *bytes.Buffer, url string,
 	countriesApiStatusCode int) (*http.Response, error) {
 	var resp *http.Response
 	var err error
-	if strings.Compare(url, REST_COUNTRIES_PATH) == 0 {
+	if strings.Compare(url, constants.REST_COUNTRIES_PATH) == 0 {
 		/*Converts the content of countriesApiStatusCode
 		to its binary representation*/
 		err = binary.Write(buf, binary.LittleEndian, countriesApiStatusCode)
@@ -122,8 +122,8 @@ func stubResponseForCountryAPI(buf *bytes.Buffer, url string,
 	return getResp(buf), nil
 }
 
-//getResp
-//Returns a http response based on the content of the parameter
+// getResp
+// Returns a http response based on the content of the parameter
 func getResp(body io.Reader) *http.Response {
 	return &http.Response{
 		StatusCode: 200,
@@ -131,24 +131,24 @@ func getResp(body io.Reader) *http.Response {
 	}
 }
 
-//getTime
-//Test cases for upTime
+// getTime
+// Test cases for upTime
 func getTime(upTime float64) func() float64 {
 	return func() float64 {
 		return upTime
 	}
 }
 
-//getNumberOfWebhooks
-//Test cases for number of webhooks
+// getNumberOfWebhooks
+// Test cases for number of webhooks
 func getNumberOfWebhooks(numberOfWebhooks int) func() int {
 	return func() int {
 		return numberOfWebhooks
 	}
 }
 
-//getVersionNumber
-//Test cases for version numbers
+// getVersionNumber
+// Test cases for version numbers
 func getVersionNumber(versionNumber string) func() string {
 	return func() string {
 		return versionNumber

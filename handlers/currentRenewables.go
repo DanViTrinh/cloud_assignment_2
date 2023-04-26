@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"assignment2/constants"
 	"assignment2/structs"
 	"assignment2/utils"
 	"encoding/json"
@@ -69,7 +70,7 @@ func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetF
 				countryInfoFromAPI = append(countryInfoFromAPI, country)
 				return countryInfoFromAPI
 			}
-			get, err := httpGet(REST_COUNTRIES_PATH_ALPHA + info.Code)
+			get, err := httpGet(constants.REST_COUNTRIES_PATH_ALPHA + info.Code)
 			if err != nil {
 				http.Error(w, http.StatusText(http.StatusGatewayTimeout), http.StatusGatewayTimeout)
 				log.Println("Error when calling the restcountries api")
@@ -110,7 +111,7 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 			if err == nil {
 				neighbourInfo = append(neighbourInfo, country)
 			} else {
-				urlCountry := REST_COUNTRIES_PATH_ALPHA + neighbour
+				urlCountry := constants.REST_COUNTRIES_PATH_ALPHA + neighbour
 				get, err := httpGet(urlCountry)
 				if err != nil {
 					http.Error(w, http.StatusText(http.StatusGatewayTimeout), http.StatusGatewayTimeout)

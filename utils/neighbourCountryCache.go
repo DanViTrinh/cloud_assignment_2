@@ -18,7 +18,7 @@ type NeighbourCountryCache struct {
 // If it is not available or an error occured it will return an errror
 func (cache *NeighbourCountryCache) GetNeighbourCountries(alpha3code string) (structs.BorderCountry, error) {
 
-	var cachedCountry structs.CachedNeigbhourCountry
+	var cachedCountry structs.CachedNeighbourCountry
 
 	// ? ignore whether the item is found for now
 	err, _ := cache.storage.FetchIntoItem(&cachedCountry, alpha3code)
@@ -39,7 +39,7 @@ func (cache *NeighbourCountryCache) GetNeighbourCountries(alpha3code string) (st
 // AddNeighbourCountries adds a BoderCountry to the cache.
 func (cache *NeighbourCountryCache) AddNeighbourCountries(boderCountry structs.BorderCountry) {
 	// ? IS THIS STORING TOO MUCH DATA
-	cachedItem := structs.CachedNeigbhourCountry{
+	cachedItem := structs.CachedNeighbourCountry{
 		DateAdded: time.Now(),
 		Item:      boderCountry,
 	}

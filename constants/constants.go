@@ -1,4 +1,4 @@
-package handlers
+package constants
 
 // Version
 const VERSION_NUMBER = "V1"
