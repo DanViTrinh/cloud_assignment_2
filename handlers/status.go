@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"assignment2/constants"
 	"assignment2/structs"
 	"assignment2/utils"
 	"encoding/json"
@@ -8,15 +9,15 @@ import (
 	"net/http"
 )
 
-//Different types used by StatusHandler
+// Different types used by StatusHandler
 type HttpGetFunc func(url string) (*http.Response, error)
 type GetTimeFunc func() float64
 type GetWebHooksFunc func() int
 type GetVersionFunc func() string
 
 // StatusHandler
-//Handles different methods in status path. Only functionality for get
-//is implemented.
+// Handles different methods in status path. Only functionality for get
+// is implemented.
 func StatusHandler(httpGet HttpGetFunc, getTime GetTimeFunc,
 	getWebhooks GetWebHooksFunc, getVersion GetVersionFunc, webhook utils.WebhookManager) func(http.ResponseWriter, *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -31,15 +32,15 @@ func StatusHandler(httpGet HttpGetFunc, getTime GetTimeFunc,
 	}
 }
 
-//statusHandlerGet
-//Contains the functionality for status endpoint
+// statusHandlerGet
+// Contains the functionality for status endpoint
 func statusHandlerGet(httpGet HttpGetFunc, getTime GetTimeFunc,
 	getWebhooks GetWebHooksFunc, getVersion GetVersionFunc, webhook utils.WebhookManager, w http.ResponseWriter) {
 	w.Header().Set("content-type", "application/json")
 
 	var statusObj structs.Status
 
-	respRestCountries, err := httpGet(REST_COUNTRIES_PATH)
+	respRestCountries, err := httpGet(constants.REST_COUNTRIES_PATH)
 	if err != nil {
 		log.Println("Error when getting the response from REST countries API.")
 		statusObj.Countries_api = http.StatusServiceUnavailable

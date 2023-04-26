@@ -206,25 +206,25 @@ func Test_HistoryRenewablesHandlerForCountries(t *testing.T) {
 		want     []structs.CountryInfo
 	}{{
 		name:     "All data for norway",
-		request:  server.URL + HISTORY_ENDPOINT_PATH + "nor",
+		request:  server.URL + constants.HISTORY_ENDPOINT_PATH + "nor",
 		autoSort: true,
 		want:     countries["NOR"],
 	},
 		{
 			name:     "Sweden data 1980-1990",
-			request:  server.URL + HISTORY_ENDPOINT_PATH + "swe?begin=1980&end=1990",
+			request:  server.URL + constants.HISTORY_ENDPOINT_PATH + "swe?begin=1980&end=1990",
 			autoSort: true,
 			want:     GetRecordsBetweenDates(&sweden, 1980, 1990),
 		},
 		{
 			name:     "All data for norway sortByValue",
-			request:  server.URL + HISTORY_ENDPOINT_PATH + "nor?sortByValue=true",
+			request:  server.URL + constants.HISTORY_ENDPOINT_PATH + "nor?sortByValue=true",
 			autoSort: false,
 			want:     countries["NOR"],
 		},
 		{
 			name:     "Sweden data 1980-1990 sortByValue",
-			request:  server.URL + HISTORY_ENDPOINT_PATH + "swe?begin=1980&end=1990&sortByValue=true",
+			request:  server.URL + constants.HISTORY_ENDPOINT_PATH + "swe?begin=1980&end=1990&sortByValue=true",
 			autoSort: false,
 			want:     GetRecordsBetweenDates(&sweden, 1980, 1990),
 		},
@@ -273,12 +273,12 @@ func TestHistoryRenewablesHandlerForAverage(t *testing.T) {
 		want     []structs.CountryInfoAverage
 	}{{
 		name:     "Average data for all",
-		request:  server.URL + HISTORY_ENDPOINT_PATH,
+		request:  server.URL + constants.HISTORY_ENDPOINT_PATH,
 		autoSort: true,
 		want:     CalculateAverageForEach(&countries, BEGINNING_DEFAULT, END_DEFAULT),
 	}, {
 		name:     "Sort by value test",
-		request:  server.URL + HISTORY_ENDPOINT_PATH + "?sortByValue=true",
+		request:  server.URL + constants.HISTORY_ENDPOINT_PATH + "?sortByValue=true",
 		autoSort: false,
 		want:     CalculateAverageForEach(&countries, BEGINNING_DEFAULT, END_DEFAULT),
 	},
