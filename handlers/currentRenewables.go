@@ -55,33 +55,31 @@ func SearchForAllCountriesCSV(year int, country string) []structs.CountryInfo {
 // If it does, it searches for the related country in the restcountries API using the alpha-code.
 func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetFunc, cache utils.NeighbourCountryCache) []structs.BorderCountry {
 	var countryInfoFromAPI []structs.BorderCountry
-	countryInfoSlice, err := utils.UnwrapCSVData()
+	countryCache, err := cache.Get(country)
+	if err == nil {
+		//add country to array and return early
+		countryInfoFromAPI = append(countryInfoFromAPI, countryCache)
+		return countryInfoFromAPI
+	}
+	get, err := httpGet(constants.REST_COUNTRIES_PATH_ALPHA + country)
 	if err != nil {
+		http.Error(w, http.StatusText(http.StatusGatewayTimeout), http.StatusGatewayTimeout)
+		log.Println("Error when calling the restcountries api")
 		return nil
 	}
-	for _, info := range countryInfoSlice {
-		//Checks if the input matches either a name or a country code in the CSV file before searching.
-		if strings.EqualFold(country, info.Name) || strings.EqualFold(country, info.Code) {
-
-			//Checks the cache for the country, if err == nil the country was found
-			country, err := cache.Get(info.Code)
-			if err == nil {
-				//add country to array and return early
-				countryInfoFromAPI = append(countryInfoFromAPI, country)
-				return countryInfoFromAPI
-			}
-			get, err := httpGet(constants.REST_COUNTRIES_PATH_ALPHA + info.Code)
-			if err != nil {
-				http.Error(w, http.StatusText(http.StatusGatewayTimeout), http.StatusGatewayTimeout)
-				log.Println("Error when calling the restcountries api")
-				return nil
-			}
-			if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err != nil {
-				http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
-				log.Println("Error when decoding country info into BorderCountry struct")
-				return nil
-			}
+	if get.StatusCode != http.StatusOK {
+		// If there's an error with the alpha endpoint, try the name endpoint
+		get, err = httpGet(constants.REST_COUNTRIES_PATH_NAME + country)
+		if err != nil {
+			http.Error(w, http.StatusText(http.StatusGatewayTimeout), http.StatusGatewayTimeout)
+			log.Println("Error when calling the restcountries api")
+			return nil
 		}
+	}
+	if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err != nil {
+		http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
+		log.Println("Error when decoding country info into BorderCountry struct")
+		return nil
 	}
 	if len(countryInfoFromAPI) == 0 {
 		return []structs.BorderCountry{}
