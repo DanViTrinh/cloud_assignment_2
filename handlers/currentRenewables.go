@@ -13,7 +13,7 @@ import (
 
 // CurrentRenewablesHandler
 // Handles different http methods, only http.MethodGet has functionality.
-func CurrentRenewablesHandler(webhooks utils.WebhookManager, cache *utils.NeighbourCountryCache, httpGet HttpGetFunc) func(w http.ResponseWriter, r *http.Request) {
+func CurrentRenewablesHandler(webhooks utils.WebhookManager, cache utils.NeighbourCountryCache, httpGet HttpGetFunc) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
@@ -53,7 +53,7 @@ func SearchForAllCountriesCSV(year int, country string) []structs.CountryInfo {
 // searchForCountryAPI
 // Checks if parameter input matches either a name or an alpha-code of a country in the CSV file.
 // If it does, it searches for the related country in the restcountries API using the alpha-code.
-func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetFunc, cache *utils.NeighbourCountryCache) []structs.BorderCountry {
+func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetFunc, cache utils.NeighbourCountryCache) []structs.BorderCountry {
 	var countryInfoFromAPI []structs.BorderCountry
 	countryInfoSlice, err := utils.UnwrapCSVData()
 	if err != nil {
@@ -64,7 +64,7 @@ func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetF
 		if strings.EqualFold(country, info.Name) || strings.EqualFold(country, info.Code) {
 
 			//Checks the cache for the country, if err == nil the country was found
-			country, err := cache.GetNeighbourCountries(info.Code)
+			country, err := cache.Get(info.Code)
 			if err == nil {
 				//add country to array and return early
 				countryInfoFromAPI = append(countryInfoFromAPI, country)
@@ -86,7 +86,7 @@ func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetF
 	if len(countryInfoFromAPI) == 0 {
 		return []structs.BorderCountry{}
 	}
-	cache.AddNeighbourCountries(countryInfoFromAPI[0])
+	cache.Set(countryInfoFromAPI[0])
 	return countryInfoFromAPI
 }
 
@@ -94,7 +94,7 @@ func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetF
 // Searches for all the neighbours of the country returned from searchForCountryAPI.
 // Returns struct with information of the country itself and all its neighbours.
 func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
-	httpGet HttpGetFunc, cache *utils.NeighbourCountryCache) []structs.BorderCountry {
+	httpGet HttpGetFunc, cache utils.NeighbourCountryCache) []structs.BorderCountry {
 	countriesInfoFromAPI := searchForCountryAPI(country, w, httpGet, cache)
 	var borderingCountries []structs.BorderCountry
 	for _, countries := range countriesInfoFromAPI {
@@ -106,7 +106,7 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 		borderingCountries = append(borderingCountries, searchedCountry)
 		for _, neighbour := range countries.Borders {
 			var neighbourInfo []structs.BorderCountry
-			country, err := cache.GetNeighbourCountries(neighbour)
+			country, err := cache.Get(neighbour)
 			//If the country is found in the cache, add it to the array
 			if err == nil {
 				neighbourInfo = append(neighbourInfo, country)
@@ -123,7 +123,7 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 					log.Println("Error when decoding country info into BorderCountry struct")
 					return nil
 				}
-				cache.AddNeighbourCountries(neighbourInfo[0])
+				cache.Set(neighbourInfo[0])
 			}
 			borderingCountries = append(borderingCountries, neighbourInfo...)
 		}
@@ -138,7 +138,7 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 // Loops through all the countries in the struct returned from searchForBorderingCountriesAPI.
 // If a country in this struct has information that matches a country name and a year in the CSV file,
 // get the information from the CSV file, then return a struct with this info.
-func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter, httpGet HttpGetFunc, cache *utils.NeighbourCountryCache) []structs.CountryInfo {
+func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter, httpGet HttpGetFunc, cache utils.NeighbourCountryCache) []structs.CountryInfo {
 	neighbourInfoFromAPI := searchForBorderingCountriesAPI(country, w, httpGet, cache)
 	var countryInfoFromCSV []structs.CountryInfo
 	countryInfoSlice, err := utils.UnwrapCSVData()
@@ -199,7 +199,7 @@ func findMax() (int, error) {
 
 // CurrentRenewablesHandlerGet
 // Handles user input and encoding of data that is returned to the user.
-func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.WebhookManager, httpGet HttpGetFunc, cache *utils.NeighbourCountryCache) {
+func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.WebhookManager, httpGet HttpGetFunc, cache utils.NeighbourCountryCache) {
 	pathParts := strings.Split(r.URL.Path, "/")
 	if len(pathParts) != 6 {
 		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)

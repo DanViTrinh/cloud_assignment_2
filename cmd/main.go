@@ -34,7 +34,7 @@ func main() {
 	firestoreAuthenticationFile := "./" + constants.FIRESTORE_AUTHENTICATION_PATH
 	webhooks, err := utils.NewWebhookManager(firestoreAuthenticationFile,
 		constants.COLLECTION_NAME)
-	cache, err := utils.GetFirestoreNeighbourCountryCache(firestoreAuthenticationFile, constants.COUNTRY_CACHE)
+	cache, err := utils.GetCountryCache(firestoreAuthenticationFile, constants.COUNTRY_CACHE)
 	// Service shuts down if firestore fails.
 	if err != nil {
 		log.Println("failed to retrieve: " + firestoreAuthenticationFile)
