@@ -5,7 +5,7 @@ import (
 	"text/template"
 )
 
-// DefaultHandler handles requests that do not align wih the three paths specified in the task.
+// DefaultHandler handles requests that do not align wih the paths specified in the task.
 func DefaultHandler(w http.ResponseWriter, _ *http.Request) {
 	tmpl := `<html>
 <head>
@@ -14,11 +14,11 @@ func DefaultHandler(w http.ResponseWriter, _ *http.Request) {
 <body>
 	<h1>This is the second assignment in the spring semester 2023 PROG2005 cloud technologies subject</h1>
 
-	<p>To see information of a country's current renewable energy percentage (2021): /energy/v1/renewables/current/{country?}.</p>
+	<p>To see information of a country's current renewable energy percentage (2021): /energy/v1/renewables/current/{country code or country name?}.</p>
 	<p>Example request: <a href="/energy/v1/renewables/current/nor">/energy/v1/renewables/current/nor</a></p>
 
-	<p>To see information of the country and its neighbours as well: /energy/v1/renewables/current/{country?}?neighbours=true</p>
-	<p>Example request: <a href="/energy/v1/renewables/current/nor?neighbours=true">/energy/v1/renewables/current/nor?neighbours=true</a></p>
+	<p>To see information of the country and its neighbours as well: /energy/v1/renewables/current/{country code or country name?}?neighbours=true</p>
+	<p>Example request: <a href="/energy/v1/renewables/current/norway?neighbours=true">/energy/v1/renewables/current/norway?neighbours=true</a></p>
 
 	<p>To see information of a country's historic renewable energy percentage: /energy/v1/renewables/history/{country?}</p>
 	<p>Example request: <a href="/energy/v1/renewables/history/nor">/energy/v1/renewables/history/nor</a></p>
@@ -40,7 +40,7 @@ func DefaultHandler(w http.ResponseWriter, _ *http.Request) {
 </body>
 </html>`
 
-	t, err := template.New("output1").Parse(tmpl)
+	t, err := template.New("output").Parse(tmpl)
 	if err != nil {
 		http.Error(w, "Error when parsing template", http.StatusInternalServerError)
 		return
