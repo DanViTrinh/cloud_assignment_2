@@ -22,8 +22,8 @@ func (cache dummyCache) Clear() error {
 	return errors.New("dummy cache, clear does nothing")
 }
 
-func (cache dummyCache) Close() {
-	log.Println("dummy cache, close does nothing")
+func (cache dummyCache) Close() error {
+	return errors.New("dummy cache, close does nothing")
 }
 
 func GetDummyCache() NeighbourCountryCache {

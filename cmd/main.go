@@ -7,8 +7,6 @@ import (
 	"log"
 	"net/http"
 	"os"
-
-	"honnef.co/go/tools/lintcmd/cache"
 )
 
 func main() {
@@ -37,13 +35,6 @@ func main() {
 	webhooks, err := utils.NewWebhookManager(firestoreAuthenticationFile,
 		constants.COLLECTION_NAME)
 
-	// Service shuts down if firestore fails.
-	if err != nil {
-		log.Println("failed to initialise webhooks," +
-			"failed to retrieve: " + firestoreAuthenticationFile)
-		log.Fatal(err)
-	}
-
 	// close fire store client
 	defer func() {
 		err := webhooks.Close()
@@ -52,8 +43,23 @@ func main() {
 		}
 	}()
 
+	// Service shuts down if firestore fails.
+	if err != nil {
+		log.Println("failed to initialise webhooks," +
+			"failed to retrieve: " + firestoreAuthenticationFile)
+		log.Fatal(err)
+	}
+
 	// Initialises firestore cache
 	cache, err := utils.GetCountryCache(firestoreAuthenticationFile, constants.COUNTRY_CACHE)
+
+	// closes cache
+	defer  func() {
+		err := cache.Close()
+		if err != nil {
+			log.Fatal("failed to close cache")
+		}
+	}()
 
 	// Service shuts down if firestore fails.
 	if err != nil {
@@ -61,7 +67,6 @@ func main() {
 			"failed to retrieve: " + firestoreAuthenticationFile)
 		log.Fatal(err)
 	}
-
 
 	getWebhooks := func() int {
 		//TODO: function is not implemented yet so a hardcoded value is returned
