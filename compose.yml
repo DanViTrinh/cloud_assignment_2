@@ -1,6 +1,7 @@
 services:
   app:
     build: .
+    restart: unless-stopped
     volumes:
       - ./authentication:/go/src/app/authentication:ro 
     ports:
