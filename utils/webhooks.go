@@ -29,6 +29,7 @@ type WebhookManager interface {
 	Add(webhook structs.StoredWebhook) (string, error)
 	Get(id string) (structs.DisplayedWebhook, error, bool)
 	GetAll() ([]structs.DisplayedWebhook, error)
+	DeleteCollection() error
 	Close() error
 	Remove(id string) error
 	InvokeCountryEvent(country string)
@@ -158,6 +159,27 @@ func (webhooks *firestoreWebhooks) GetAll() ([]structs.DisplayedWebhook, error) 
 	}
 
 	return foundWebhooks, nil
+}
+
+//DeleteCollection clears the collection of the current firestoreWebhooks manager
+//it is mainly used for testing and cleanup
+func (webhooks *firestoreWebhooks) DeleteCollection() error {
+	iter := webhooks.fireStoreClient.Collection(webhooks.collectionName).Documents(webhooks.ctx)
+	bulkdeleter := webhooks.fireStoreClient.BulkWriter(webhooks.ctx)
+	for {
+		doc, err := iter.Next()
+
+		if err == iterator.Done {
+			break
+		}
+		_, err = bulkdeleter.Delete(doc.Ref)
+		if err != nil {
+			return err
+		}
+
+	}
+	bulkdeleter.Flush()
+	return nil
 }
 
 // Close the firestore client
