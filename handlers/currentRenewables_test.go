@@ -29,7 +29,7 @@ func TestCurrentRenewablesHandler(t *testing.T) {
 	if err != nil {
 		t.Fatal("Error using webhook manager.", err.Error())
 	}
-	cache, err := utils.GetFirestoreNeighbourCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
+	cache, err := utils.GetCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
 
 	if err != nil {
 		t.Fatal(err.Error())
@@ -139,7 +139,7 @@ func Test_borderingCountriesInfoCSV(t *testing.T) {
 		{Name: "Russia", Code: "RUS", Year: 2021, Renewable: float64(6.6202893)},
 	}
 
-	cache, err := utils.GetFirestoreNeighbourCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
+	cache, err := utils.GetCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
 	if err != nil {
 		t.Fatal(err.Error())
 	}
@@ -257,7 +257,7 @@ func Test_searchForBorderingCountriesAPI(t *testing.T) {
 		},
 	}
 
-	cache, err := utils.GetFirestoreNeighbourCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
+	cache, err := utils.GetCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
 	if err != nil {
 		t.Fatal(err.Error())
 	}
@@ -301,7 +301,7 @@ func Test_searchForCountryAPI(t *testing.T) {
 		},
 	}
 
-	cache, err := utils.GetFirestoreNeighbourCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
+	cache, err := utils.GetCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
 	if err != nil {
 		t.Fatal(err.Error())
 	}
@@ -391,7 +391,7 @@ func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
 		return
 	}
 
-	cache, err := utils.GetFirestoreNeighbourCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
+	cache, err := utils.GetCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
 	if err != nil {
 		t.Fatal(err.Error())
 	}
