@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"net/http/httptest"
+	"sort"
 	"testing"
 	"time"
 )
@@ -29,10 +30,11 @@ func Test_firestoreStorage_Add_And_Get(t *testing.T) {
 	if err != nil {
 		t.Fatal(err.Error())
 	}
+	//cleans the test folder after the test
 	defer func() {
-		err = webhooks.Remove(id)
+		err = webhooks.DeleteCollection()
 		if err != nil {
-			log.Println("Failed to remove webhook after test")
+			log.Println("Failed to remove webhooks after test")
 		}
 	}()
 
@@ -94,19 +96,20 @@ func Test_invocations(t *testing.T) {
 		Calls:        2,
 		CurrentCalls: 0,
 	}
-	id, err := webhooks.Add(webhook)
+	_, err = webhooks.Add(webhook)
 	if err != nil {
 		t.Fatal(err.Error())
 	}
-	defer func(webhooks WebhookManager, id string) {
-		err := webhooks.Remove(id)
+	//cleans the test collection after test
+	defer func() {
+		err := webhooks.DeleteCollection()
 		if err != nil {
 			log.Println("failed to remove webhook after test")
 		}
-	}(webhooks, id)
+	}()
 	//todo should maybe use another function than time.sleep
 	//give the database some time to add the webhook
-	time.Sleep(50 * time.Millisecond)
+	time.Sleep(2000 * time.Millisecond)
 	//invoke the country and check if a response gets sent
 	webhooks.InvokeCountryEvent(webhook.Country)
 	if response.Calls != 0 {
@@ -114,14 +117,16 @@ func Test_invocations(t *testing.T) {
 	}
 	webhooks.InvokeCountryEvent(webhook.Country)
 	if response.Calls != 2 {
-		t.Fatalf("Calls should be 2 after one call was %v", response)
+		t.Fatalf("Calls should be 2 after two call was %v", response)
 	}
+	time.Sleep(2000 * time.Millisecond)
 
 }
 
 //mockWebhookClient is a function that takes a pointer to a struct and returns a function
 //that accepts http posts and decodes them to the struct passed inn
 func mockWebhookClient(output interface{}) func(w http.ResponseWriter, r *http.Request) {
+	log.Println("i was called")
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			log.Println("error expected post")
@@ -132,5 +137,65 @@ func mockWebhookClient(output interface{}) func(w http.ResponseWriter, r *http.R
 			log.Println(err.Error())
 			return
 		}
+	}
+}
+
+//Test_deleteALl_and_getALL tests the deleteALl and getALL functions at the same time
+//this is done as the testing of one relies on the other. If this test fails there
+//may be records in the test database that need to manually removed.
+func Test_deleteALl_and_getALL(t *testing.T) {
+	webhooks, err := NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
+	if err != nil {
+		t.Fatalf(err.Error())
+	}
+	//purge the collection
+	err = webhooks.DeleteCollection()
+	if err != nil {
+		t.Fatalf(err.Error())
+	}
+	got, err := webhooks.GetAll()
+	if err != nil {
+		t.Fatalf(err.Error())
+	}
+	if len(got) != 0 {
+		t.Fatalf("Expected 0 records after database purge was: %v", len(got))
+	}
+	//define three test webhooks
+	testcase := []structs.StoredWebhook{
+		{Url: "test1.com", Country: "nor", Calls: 1, CurrentCalls: 0, Event: "idk"},
+		{Url: "test2.com", Country: "nor", Calls: 1, CurrentCalls: 0, Event: "idk"},
+		{Url: "test3.com", Country: "nor", Calls: 1, CurrentCalls: 0, Event: "idk"},
+	}
+	//add the testcases
+	for _, v := range testcase {
+		_, err = webhooks.Add(v)
+		if err != nil {
+			t.Fatalf(err.Error())
+		}
+	}
+	//get the data from the database
+	got, err = webhooks.GetAll()
+	if err != nil {
+		t.Fatalf(err.Error())
+	}
+	if len(got) != len(testcase) {
+		t.Fatalf("Did not get the same amount of webhooks as registered, was %v, expected %v", len(got), len(testcase))
+	}
+	sort.Slice(got, func(i, j int) bool { return got[i].Url < got[j].Url })
+	for i := range got {
+		if got[i].Url != testcase[i].Url || got[i].Country != testcase[i].Country {
+			t.Fatalf("error on get all was: %v \n expected:%v", got, testcase)
+		}
+	}
+	err = webhooks.DeleteCollection()
+	if err != nil {
+		t.Fatalf(err.Error())
+	}
+	got, err = webhooks.GetAll()
+	if err != nil {
+		t.Fatalf(err.Error())
+	}
+	if len(got) != 0 {
+		t.Fatalf("Failed to delete all records was: %v expected: 0", len(got))
 	}
 }
