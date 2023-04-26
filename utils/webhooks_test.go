@@ -4,14 +4,15 @@ import (
 	"assignment2/constants"
 	"assignment2/structs"
 	"encoding/json"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"log"
 	"net/http"
 	"net/http/httptest"
 	"sort"
 	"testing"
 	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // Test for webhook adding and getting. Also relies on remove to clean up after itself.
@@ -30,11 +31,10 @@ func Test_firestoreStorage_Add_And_Get(t *testing.T) {
 	if err != nil {
 		t.Fatal(err.Error())
 	}
-	//cleans the test folder after the test
 	defer func() {
-		err = webhooks.DeleteCollection()
+		err = webhooks.Remove(id)
 		if err != nil {
-			log.Println("Failed to remove webhooks after test")
+			log.Println("Failed to remove webhook after test")
 		}
 	}()
 
@@ -73,8 +73,8 @@ func Test_fireStoreStorage_get_absent(t *testing.T) {
 	}
 }
 
-//Test_invocations test if a webhook will be triggered and notify the client
-//after a certain amount of calls
+// Test_invocations test if a webhook will be triggered and notify the client
+// after a certain amount of calls
 func Test_invocations(t *testing.T) {
 	response := &struct {
 		Webhook_id string `json:"webhook_id"`
@@ -96,20 +96,19 @@ func Test_invocations(t *testing.T) {
 		Calls:        2,
 		CurrentCalls: 0,
 	}
-	_, err = webhooks.Add(webhook)
+	id, err := webhooks.Add(webhook)
 	if err != nil {
 		t.Fatal(err.Error())
 	}
-	//cleans the test collection after test
-	defer func() {
-		err := webhooks.DeleteCollection()
+	defer func(webhooks WebhookManager, id string) {
+		err := webhooks.Remove(id)
 		if err != nil {
 			log.Println("failed to remove webhook after test")
 		}
-	}()
+	}(webhooks, id)
 	//todo should maybe use another function than time.sleep
 	//give the database some time to add the webhook
-	time.Sleep(2000 * time.Millisecond)
+	time.Sleep(200 * time.Millisecond)
 	//invoke the country and check if a response gets sent
 	webhooks.InvokeCountryEvent(webhook.Country)
 	if response.Calls != 0 {
@@ -119,14 +118,12 @@ func Test_invocations(t *testing.T) {
 	if response.Calls != 2 {
 		t.Fatalf("Calls should be 2 after two call was %v", response)
 	}
-	time.Sleep(2000 * time.Millisecond)
 
 }
 
-//mockWebhookClient is a function that takes a pointer to a struct and returns a function
-//that accepts http posts and decodes them to the struct passed inn
+// mockWebhookClient is a function that takes a pointer to a struct and returns a function
+// that accepts http posts and decodes them to the struct passed inn
 func mockWebhookClient(output interface{}) func(w http.ResponseWriter, r *http.Request) {
-	log.Println("i was called")
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			log.Println("error expected post")

@@ -228,7 +228,6 @@ func (webhooks *firestoreWebhooks) InvokeCountryEvent(country string) {
 		err = doc.DataTo(&webhook)
 		if err != nil {
 			log.Printf("failed to convert webhook to struct: %v", err)
-			return
 		}
 
 		if strings.EqualFold(webhook.Country, country) || len(webhook.Country) == 0 {
@@ -238,17 +237,13 @@ func (webhooks *firestoreWebhooks) InvokeCountryEvent(country string) {
 					Path: "CurrentCalls", Value: webhook.CurrentCalls + 1}})
 			if err != nil {
 				log.Printf("failed to update webhook: %v", err)
-				return
 			}
 
 			if webhook.Calls < 1 {
 				log.Printf("invalid webhook calls field."+
 					"Value should be nonzero positive, but %d was found.",
 					webhook.Calls)
-				return
-			}
-
-			if (webhook.CurrentCalls+1)%webhook.Calls == 0 {
+			} else if (webhook.CurrentCalls+1)%webhook.Calls == 0 {
 				// Trigger webhook
 				responseStruct := struct {
 					Webhook_id string `json:"webhook_id"`
@@ -261,8 +256,8 @@ func (webhooks *firestoreWebhooks) InvokeCountryEvent(country string) {
 				}
 
 				go triggerWebhook(webhook.Url, "application/json", responseStruct)
-			}
 
+			}
 		}
 
 	}
@@ -296,7 +291,6 @@ func (webhooks *firestoreWebhooks) InvokeEndpointEvent() {
 		err = doc.DataTo(&webhook)
 		if err != nil {
 			log.Printf("failed to convert webhook to struct: %v", err)
-			return
 		}
 
 		if strings.EqualFold(constants.COUNTRY_EVENT, webhook.Event) && len(webhook.Country) == 0 {
@@ -305,17 +299,13 @@ func (webhooks *firestoreWebhooks) InvokeEndpointEvent() {
 					Path: "CurrentCalls", Value: webhook.CurrentCalls + 1}})
 			if err != nil {
 				log.Printf("failed to update webhook: %v", err)
-				return
 			}
 
 			if webhook.Calls < 1 {
 				log.Printf("invalid webhook calls field."+
 					"Value should be nonzero positive, but %d was found.",
 					webhook.Calls)
-				return
-			}
-
-			if (webhook.CurrentCalls+1)%webhook.Calls == 0 {
+			} else if (webhook.CurrentCalls+1)%webhook.Calls == 0 {
 				// Trigger webhook
 				responseStruct := struct {
 					Webhook_id string `json:"webhook_id"`
