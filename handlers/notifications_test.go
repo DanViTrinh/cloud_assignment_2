@@ -149,7 +149,6 @@ func Test_registerWebhook(t *testing.T) {
 				Url:       "something.something",
 				Country:   "NOR",
 				Calls:     1,
-				Event:     constants.COUNTRY_EVENT,
 			}},
 	}
 	//runs the test case
