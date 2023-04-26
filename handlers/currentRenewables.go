@@ -62,14 +62,13 @@ func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetF
 		//Checks if the input matches either a name or a country code in the CSV file before searching.
 		if strings.EqualFold(country, info.Name) || strings.EqualFold(country, info.Code) {
 
-			//Check the cache for the country, if err == nil the country was found
+			//Checks the cache for the country, if err == nil the country was found
 			country, err := cache.GetNeighbourCountries(info.Code)
 			if err == nil {
 				//add country to array and return early
 				countryInfoFromAPI = append(countryInfoFromAPI, country)
 				return countryInfoFromAPI
 			}
-
 			get, err := httpGet(REST_COUNTRIES_PATH_ALPHA + info.Code)
 			if err != nil {
 				http.Error(w, http.StatusText(http.StatusGatewayTimeout), http.StatusGatewayTimeout)
@@ -107,7 +106,7 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 		for _, neighbour := range countries.Borders {
 			var neighbourInfo []structs.BorderCountry
 			country, err := cache.GetNeighbourCountries(neighbour)
-			//if country found in cache add it to the array
+			//If the country is found in the cache, add it to the array
 			if err == nil {
 				neighbourInfo = append(neighbourInfo, country)
 			} else {

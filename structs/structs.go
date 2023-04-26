@@ -44,7 +44,7 @@ func (c CountryInfoAverage) GetRenewable() float64 {
 type BorderCountry struct {
 	Name    Name     `json:"name"`
 	Borders []string `json:"borders"`
-	Isocode string   `json:"cca2"`
+	Isocode string   `json:"cca3"`
 }
 
 type Name struct {

@@ -159,7 +159,6 @@ func Test_borderingCountriesInfoCSV(t *testing.T) {
 			args: args{
 				year:    2021,
 				country: "NOR",
-				//w:       respWriter,
 				httpGet: borderingCountriesNorway(),
 			},
 			want: caseNor,
