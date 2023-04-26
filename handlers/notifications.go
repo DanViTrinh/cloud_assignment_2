@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"assignment2/constants"
 	"assignment2/structs"
 	"assignment2/utils"
 	"encoding/json"
@@ -85,6 +86,16 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 	// Country can either be 3 letter or not available
 	if len(webhook.Country) != 0 && len(webhook.Country) != 3 {
 		errorMsg := "invalid field country, country can either be empty or in alpha-3 format"
+		log.Println(errorMsg)
+		http.Error(w, errorMsg, http.StatusBadRequest)
+		return
+	}
+
+	// check if event is given
+	if len(webhook.Event) == 0 {
+		errorMsg := "no event is given, either a " +
+			constants.COUNTRY_EVENT + " or a " + constants.COUNTRY_CACHE +
+			" should be placed in field event."
 		log.Println(errorMsg)
 		http.Error(w, errorMsg, http.StatusBadRequest)
 		return
