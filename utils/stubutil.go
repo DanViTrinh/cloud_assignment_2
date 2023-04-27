@@ -4,7 +4,6 @@ import (
 	"assignment2/structs"
 	"bytes"
 	"encoding/json"
-	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -41,7 +40,7 @@ func StubRestCountriesGet(data []structs.BorderCountry) func(url string) (*http.
 			countries = getCountryByName(&data, query)
 		}
 		if len(countries) == 0 {
-			return nil, errors.New("NOTHING FOUND")
+			return ArrayToHttpResp(nil, http.StatusNotFound)
 		}
 		return ArrayToHttpResp(countries, http.StatusOK)
 	}

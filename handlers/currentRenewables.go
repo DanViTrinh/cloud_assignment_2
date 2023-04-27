@@ -13,7 +13,7 @@ import (
 
 // CurrentRenewablesHandler
 // Handles different http methods, only http.MethodGet has functionality.
-func CurrentRenewablesHandler(webhooks utils.WebhookManager, cache *utils.NeighbourCountryCache, httpGet HttpGetFunc) func(w http.ResponseWriter, r *http.Request) {
+func CurrentRenewablesHandler(webhooks utils.WebhookManager, cache utils.NeighbourCountryCache, httpGet HttpGetFunc) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
@@ -51,50 +51,49 @@ func SearchForAllCountriesCSV(year int, country string) []structs.CountryInfo {
 }
 
 // searchForCountryAPI
-// Checks if parameter input matches either a name or an alpha-code of a country in the CSV file.
-// If it does, it searches for the related country in the restcountries API using the alpha-code.
-func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetFunc, cache *utils.NeighbourCountryCache) []structs.BorderCountry {
+// Checks cache first, if the country is not there, it searches with alpha code,
+// if that fails, searches with the name. At the end the country is cached.
+func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetFunc, cache utils.NeighbourCountryCache) []structs.BorderCountry {
 	var countryInfoFromAPI []structs.BorderCountry
-	countryInfoSlice, err := utils.UnwrapCSVData()
+	countryCache, err := cache.Get(country)
+	if err == nil {
+		//add country to array and return early
+		countryInfoFromAPI = append(countryInfoFromAPI, countryCache)
+		return countryInfoFromAPI
+	}
+	get, err := httpGet(constants.REST_COUNTRIES_PATH_ALPHA + country)
 	if err != nil {
+		http.Error(w, http.StatusText(http.StatusGatewayTimeout), http.StatusGatewayTimeout)
+		log.Println("Error when calling the restcountries api")
 		return nil
 	}
-	for _, info := range countryInfoSlice {
-		//Checks if the input matches either a name or a country code in the CSV file before searching.
-		if strings.EqualFold(country, info.Name) || strings.EqualFold(country, info.Code) {
-
-			//Checks the cache for the country, if err == nil the country was found
-			country, err := cache.GetNeighbourCountries(info.Code)
-			if err == nil {
-				//add country to array and return early
-				countryInfoFromAPI = append(countryInfoFromAPI, country)
-				return countryInfoFromAPI
-			}
-			get, err := httpGet(constants.REST_COUNTRIES_PATH_ALPHA + info.Code)
-			if err != nil {
-				http.Error(w, http.StatusText(http.StatusGatewayTimeout), http.StatusGatewayTimeout)
-				log.Println("Error when calling the restcountries api")
-				return nil
-			}
-			if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err != nil {
-				http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
-				log.Println("Error when decoding country info into BorderCountry struct")
-				return nil
-			}
+	if get.StatusCode != http.StatusOK {
+		// If there's an error with the alpha endpoint, try the name endpoint
+		get, err = httpGet(constants.REST_COUNTRIES_PATH_NAME + country)
+		if err != nil {
+			http.Error(w, http.StatusText(http.StatusGatewayTimeout), http.StatusGatewayTimeout)
+			log.Println("Error when calling the restcountries api")
+			return nil
 		}
+	}
+	if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err != nil {
+		http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
+		log.Println("Error when decoding country info into BorderCountry struct")
+		return nil
 	}
 	if len(countryInfoFromAPI) == 0 {
 		return []structs.BorderCountry{}
 	}
-	cache.AddNeighbourCountries(countryInfoFromAPI[0])
+	cache.Set(countryInfoFromAPI[0])
 	return countryInfoFromAPI
 }
 
 // searchForBorderingCountriesAPI
-// Searches for all the neighbours of the country returned from searchForCountryAPI.
-// Returns struct with information of the country itself and all its neighbours.
+// Searches for all the neighbours of the country returned from searchForCountryAPI in the cache first,
+// if that fails, it searches for them in the api and returns a struct with information of the country
+// itself and all its neighbours. Afterwards it caches the countries.
 func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
-	httpGet HttpGetFunc, cache *utils.NeighbourCountryCache) []structs.BorderCountry {
+	httpGet HttpGetFunc, cache utils.NeighbourCountryCache) []structs.BorderCountry {
 	countriesInfoFromAPI := searchForCountryAPI(country, w, httpGet, cache)
 	var borderingCountries []structs.BorderCountry
 	for _, countries := range countriesInfoFromAPI {
@@ -106,7 +105,7 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 		borderingCountries = append(borderingCountries, searchedCountry)
 		for _, neighbour := range countries.Borders {
 			var neighbourInfo []structs.BorderCountry
-			country, err := cache.GetNeighbourCountries(neighbour)
+			country, err := cache.Get(neighbour)
 			//If the country is found in the cache, add it to the array
 			if err == nil {
 				neighbourInfo = append(neighbourInfo, country)
@@ -123,7 +122,7 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 					log.Println("Error when decoding country info into BorderCountry struct")
 					return nil
 				}
-				cache.AddNeighbourCountries(neighbourInfo[0])
+				cache.Set(neighbourInfo[0])
 			}
 			borderingCountries = append(borderingCountries, neighbourInfo...)
 		}
@@ -138,7 +137,7 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 // Loops through all the countries in the struct returned from searchForBorderingCountriesAPI.
 // If a country in this struct has information that matches a country name and a year in the CSV file,
 // get the information from the CSV file, then return a struct with this info.
-func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter, httpGet HttpGetFunc, cache *utils.NeighbourCountryCache) []structs.CountryInfo {
+func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter, httpGet HttpGetFunc, cache utils.NeighbourCountryCache) []structs.CountryInfo {
 	neighbourInfoFromAPI := searchForBorderingCountriesAPI(country, w, httpGet, cache)
 	var countryInfoFromCSV []structs.CountryInfo
 	countryInfoSlice, err := utils.UnwrapCSVData()
@@ -199,7 +198,7 @@ func findMax() (int, error) {
 
 // CurrentRenewablesHandlerGet
 // Handles user input and encoding of data that is returned to the user.
-func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.WebhookManager, httpGet HttpGetFunc, cache *utils.NeighbourCountryCache) {
+func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.WebhookManager, httpGet HttpGetFunc, cache utils.NeighbourCountryCache) {
 	pathParts := strings.Split(r.URL.Path, "/")
 	if len(pathParts) != 6 {
 		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
@@ -207,7 +206,7 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request, webhook
 		return
 	}
 	var countryInfo []structs.CountryInfo
-	boolVariable, err := getBoolQueryParam(r, "neighbours")
+	showNeighbourStats, err := getBoolQueryParam(r, "neighbours")
 	if err != nil {
 		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 		log.Println("Error when trying to convert string to bool")
@@ -220,11 +219,11 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request, webhook
 		log.Println("Error when trying to convert string to bool")
 		return
 	}
-	if userSearchCountry == "" && boolVariable == false {
+	if userSearchCountry == "" && showNeighbourStats == false {
 		countryInfo = SearchForAllCountriesCSV(maxYear, "")
-	} else if userSearchCountry != "" && boolVariable == false {
+	} else if userSearchCountry != "" && showNeighbourStats == false {
 		countryInfo = SearchForAllCountriesCSV(maxYear, userSearchCountry)
-	} else if boolVariable == true {
+	} else if showNeighbourStats == true {
 		countryInfo = borderingCountriesInfoCSV(userSearchCountry, maxYear, w, httpGet, cache)
 	}
 	for _, countries := range countryInfo {

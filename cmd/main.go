@@ -34,12 +34,6 @@ func main() {
 	firestoreAuthenticationFile := "./" + constants.FIRESTORE_AUTHENTICATION_PATH
 	webhooks, err := utils.NewWebhookManager(firestoreAuthenticationFile,
 		constants.COLLECTION_NAME)
-	cache, err := utils.GetFirestoreNeighbourCountryCache(firestoreAuthenticationFile, constants.COUNTRY_CACHE)
-	// Service shuts down if firestore fails.
-	if err != nil {
-		log.Println("failed to retrieve: " + firestoreAuthenticationFile)
-		log.Fatal(err)
-	}
 
 	// close fire store client
 	defer func() {
@@ -48,6 +42,31 @@ func main() {
 			log.Fatal("Failed to close firebase client", err)
 		}
 	}()
+
+	// Service shuts down if firestore fails.
+	if err != nil {
+		log.Println("failed to initialise webhooks," +
+			"failed to retrieve: " + firestoreAuthenticationFile)
+		log.Fatal(err)
+	}
+
+	// Initialises firestore cache
+	cache, err := utils.GetCountryCache(firestoreAuthenticationFile, constants.COUNTRY_CACHE)
+
+	// closes cache
+	defer  func() {
+		err := cache.Close()
+		if err != nil {
+			log.Fatal("failed to close cache")
+		}
+	}()
+
+	// Service shuts down if firestore fails.
+	if err != nil {
+		log.Println("failed to initialise cache," +
+			"failed to retrieve: " + firestoreAuthenticationFile)
+		log.Fatal(err)
+	}
 
 	getWebhooks := func() int {
 		numberOfWebhooks, err := webhooks.CountWebHooks()

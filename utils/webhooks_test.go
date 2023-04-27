@@ -4,15 +4,14 @@ import (
 	"assignment2/constants"
 	"assignment2/structs"
 	"encoding/json"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"log"
 	"net/http"
 	"net/http/httptest"
 	"sort"
 	"testing"
 	"time"
-
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 // Test for webhook adding and getting. Also relies on remove to clean up after itself.
@@ -93,7 +92,7 @@ func Test_invocations(t *testing.T) {
 	}
 	webhook := structs.StoredWebhook{
 		Url:          ClientServer.URL,
-		Country:      "NOR",
+		Country:      "ÅÅÅ",
 		Calls:        2,
 		CurrentCalls: 0,
 	}
@@ -109,13 +108,17 @@ func Test_invocations(t *testing.T) {
 	}(webhooks, id)
 	//todo should maybe use another function than time.sleep
 	//give the database some time to add the webhook
-	time.Sleep(200 * time.Millisecond)
 	//invoke the country and check if a response gets sent
 	webhooks.InvokeCountryEvent(webhook.Country)
 	if response.Calls != 0 {
 		t.Fatalf("Calls should be 0 after one call was %v", response)
 	}
 	webhooks.InvokeCountryEvent(webhook.Country)
+	//Give the request time enough time to arrive
+	time.Sleep(2000 * time.Millisecond)
+	if response.Webhook_id == "" {
+		t.Fatalf("Webhook was not invoked during two seconds %v, fail due to timeout", response)
+	}
 	if response.Calls != 2 {
 		t.Fatalf("Calls should be 2 after two call was %v", response)
 	}
