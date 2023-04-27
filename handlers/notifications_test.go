@@ -6,14 +6,15 @@ import (
 	"assignment2/utils"
 	"bytes"
 	"encoding/json"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"io"
 	"log"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"testing"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // TestHttpNotificationsGet
@@ -30,9 +31,9 @@ func Test_HttpNotificationsGet(t *testing.T) {
 	// Retrieve notification handler with webhooks manager
 	handler := NotificationHandler(webhooks)
 
-	// Setup server
-	server := httptest.NewServer(http.HandlerFunc(handler))
-	defer server.Close()
+	// Setup testServer
+	testServer := httptest.NewServer(http.HandlerFunc(handler))
+	defer testServer.Close()
 
 	// Create client
 	client := http.Client{}
@@ -42,12 +43,13 @@ func Test_HttpNotificationsGet(t *testing.T) {
 	const TEST_COUNTRY = "test country"
 	const TEST_CALLS = 100000
 
-	// create testWebhook to send to server
+	// create testWebhook to send to testServer
 	testWebhook := structs.StoredWebhook{
 		Url:          TEST_URL,
 		Country:      TEST_COUNTRY,
 		Calls:        TEST_CALLS,
 		CurrentCalls: 0,
+		Event:        constants.COUNTRY_EVENT,
 	}
 
 	// Add test webhook
@@ -64,8 +66,8 @@ func Test_HttpNotificationsGet(t *testing.T) {
 		}
 	}()
 
-	// Retrieves server response from get request
-	res, err := client.Get(server.URL + constants.NOTIFICATIONS_ENDPOINT_PATH + "/" + webhookId)
+	// Retrieves testServer response from get request
+	res, err := client.Get(testServer.URL + constants.NOTIFICATIONS_ENDPOINT_PATH + "/" + webhookId)
 	if err != nil {
 		t.Fatal("Get request to URL failed:", err.Error())
 	}
@@ -104,7 +106,7 @@ func Test_HttpNotificationsGet(t *testing.T) {
 	}
 }
 
-//todo maybe add more cases here
+// todo maybe add more cases here
 func Test_registerWebhook(t *testing.T) {
 	// Initialize real webhooks manager
 	webhooks, err := utils.NewWebhookManager("../"+
@@ -117,9 +119,9 @@ func Test_registerWebhook(t *testing.T) {
 	// Retrieve notification handler with webhooks manager
 	handler := NotificationHandler(webhooks)
 
-	// Setup server
-	server := httptest.NewServer(http.HandlerFunc(handler))
-	defer server.Close()
+	// Setup testServer
+	testServer := httptest.NewServer(http.HandlerFunc(handler))
+	defer testServer.Close()
 
 	type arg struct {
 		url         string
@@ -133,13 +135,14 @@ func Test_registerWebhook(t *testing.T) {
 	}{
 		{name: "Basic test",
 			args: arg{
-				url:         server.URL + constants.NOTIFICATIONS_ENDPOINT_PATH,
+				url:         testServer.URL + constants.NOTIFICATIONS_ENDPOINT_PATH,
 				contenttype: "application/json",
 				webhook: structs.StoredWebhook{
 					Url:          "something.something",
 					Country:      "NOR",
 					Calls:        1,
 					CurrentCalls: 0,
+					Event:        constants.COUNTRY_EVENT,
 				},
 			},
 			want: structs.DisplayedWebhook{
@@ -159,7 +162,7 @@ func Test_registerWebhook(t *testing.T) {
 			if err != nil {
 				t.Fatal(err.Error())
 			}
-			//post the webhook to the server
+			//post the webhook to the testServer
 			resp, err := client.Post(tt.args.url, tt.args.contenttype, io.NopCloser(buff))
 			if err != nil {
 				t.Fatal("Post request to URL failed:", err.Error())
@@ -183,7 +186,7 @@ func Test_registerWebhook(t *testing.T) {
 			}()
 
 			//get the webhook that was posted from the database
-			webhook, err, _ := webhooks.Get(output["webhook_id"])
+			webhook, err, _ := webhooks.Get(tt.args.webhook.Event, output["webhook_id"])
 			if err != nil {
 				t.Fatal(err.Error())
 			}
@@ -205,8 +208,8 @@ func Test_HttpNotificationsRemove(t *testing.T) {
 	}
 	handler := NotificationHandler(webhooks)
 
-	server := httptest.NewServer(http.HandlerFunc(handler))
-	defer server.Close()
+	testServer := httptest.NewServer(http.HandlerFunc(handler))
+	defer testServer.Close()
 	if err != nil {
 		t.Fatal("Failed to initialize webhooks", err.Error())
 	}
@@ -216,14 +219,15 @@ func Test_HttpNotificationsRemove(t *testing.T) {
 		Country:      "nor",
 		Calls:        1,
 		CurrentCalls: 0,
+		Event:        constants.COUNTRY_EVENT,
 	})
 	if err != nil {
 		t.Fatal(err.Error())
 	}
-	//send the delete request to the server for the added webhook
-	log.Println(server.URL + constants.NOTIFICATIONS_ENDPOINT_PATH + "/" + id)
+	//send the delete request to the testServer for the added webhook
+	log.Println(testServer.URL + constants.NOTIFICATIONS_ENDPOINT_PATH + "/" + id)
 
-	request, err := http.NewRequest("DELETE", server.URL+constants.NOTIFICATIONS_ENDPOINT_PATH+"/"+id,
+	request, err := http.NewRequest("DELETE", testServer.URL+constants.NOTIFICATIONS_ENDPOINT_PATH+"/"+id,
 		nil)
 
 	if err != nil {
@@ -235,7 +239,7 @@ func Test_HttpNotificationsRemove(t *testing.T) {
 		t.Fatal(err.Error())
 	}
 	//gets the webhook to check if it is deleted
-	_, err, found := webhooks.Get(id)
+	_, err, found := webhooks.Get(constants.COUNTRY_EVENT, id)
 	if status.Code(err) != codes.NotFound {
 		t.Errorf(err.Error())
 	}

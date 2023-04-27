@@ -195,9 +195,9 @@ func Test_HistoryRenewablesHandlerForCountries(t *testing.T) {
 		return
 	}
 	handler := HistoryRenewablesHandler(webhooks)
-	server := httptest.NewServer(http.HandlerFunc(handler))
+	testServer := httptest.NewServer(http.HandlerFunc(handler))
 
-	defer server.Close()
+	defer testServer.Close()
 	//Construction of all test cases
 	tests := []struct {
 		name     string
@@ -206,25 +206,25 @@ func Test_HistoryRenewablesHandlerForCountries(t *testing.T) {
 		want     []structs.CountryInfo
 	}{{
 		name:     "All data for norway",
-		request:  server.URL + constants.HISTORY_ENDPOINT_PATH + "nor",
+		request:  testServer.URL + constants.HISTORY_ENDPOINT_PATH + "nor",
 		autoSort: true,
 		want:     countries["NOR"],
 	},
 		{
 			name:     "Sweden data 1980-1990",
-			request:  server.URL + constants.HISTORY_ENDPOINT_PATH + "swe?begin=1980&end=1990",
+			request:  testServer.URL + constants.HISTORY_ENDPOINT_PATH + "swe?begin=1980&end=1990",
 			autoSort: true,
 			want:     GetRecordsBetweenDates(&sweden, 1980, 1990),
 		},
 		{
 			name:     "All data for norway sortByValue",
-			request:  server.URL + constants.HISTORY_ENDPOINT_PATH + "nor?sortByValue=true",
+			request:  testServer.URL + constants.HISTORY_ENDPOINT_PATH + "nor?sortByValue=true",
 			autoSort: false,
 			want:     countries["NOR"],
 		},
 		{
 			name:     "Sweden data 1980-1990 sortByValue",
-			request:  server.URL + constants.HISTORY_ENDPOINT_PATH + "swe?begin=1980&end=1990&sortByValue=true",
+			request:  testServer.URL + constants.HISTORY_ENDPOINT_PATH + "swe?begin=1980&end=1990&sortByValue=true",
 			autoSort: false,
 			want:     GetRecordsBetweenDates(&sweden, 1980, 1990),
 		},
@@ -264,8 +264,11 @@ func TestHistoryRenewablesHandlerForAverage(t *testing.T) {
 	}
 	handler := HistoryRenewablesHandler
 	webhooks, err := utils.NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
-	server := httptest.NewServer(http.HandlerFunc(handler(webhooks)))
-	defer server.Close()
+	if err != nil {
+		t.Fatalf("Failed to initialize webhook manager: %v", err)
+	}
+	testServer := httptest.NewServer(http.HandlerFunc(handler(webhooks)))
+	defer testServer.Close()
 	tests := []struct {
 		name     string
 		request  string
@@ -273,14 +276,19 @@ func TestHistoryRenewablesHandlerForAverage(t *testing.T) {
 		want     []structs.CountryInfoAverage
 	}{{
 		name:     "Average data for all",
-		request:  server.URL + constants.HISTORY_ENDPOINT_PATH,
+		request:  testServer.URL + constants.HISTORY_ENDPOINT_PATH,
 		autoSort: true,
 		want:     CalculateAverageForEach(&countries, BEGINNING_DEFAULT, END_DEFAULT),
 	}, {
 		name:     "Sort by value test",
-		request:  server.URL + constants.HISTORY_ENDPOINT_PATH + "?sortByValue=true",
+		request:  testServer.URL + constants.HISTORY_ENDPOINT_PATH + "?sortByValue=true",
 		autoSort: false,
 		want:     CalculateAverageForEach(&countries, BEGINNING_DEFAULT, END_DEFAULT),
+	}, {
+		name:     "Average for time period",
+		request:  testServer.URL + constants.HISTORY_ENDPOINT_PATH + "?begin=1980&end=2000",
+		autoSort: true,
+		want:     CalculateAverageForEach(&countries, 1980, 2000),
 	},
 	}
 
@@ -297,11 +305,13 @@ func TestHistoryRenewablesHandlerForAverage(t *testing.T) {
 			if err != nil {
 				t.Fatal("Get request to URL failed:", err.Error())
 			}
-			//sort the arrays for equal check
-			sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Renewable < tt.want[j].Renewable })
-			//if autoSort is enabled. sorts the output
+			//if autoSort is enabled. sorts the output based on name in case of countries with 0 renew ability
 			if tt.autoSort {
-				sort.Slice(output, func(i, j int) bool { return output[i].Renewable < output[j].Renewable })
+				sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Name < tt.want[j].Name })
+				sort.Slice(output, func(i, j int) bool { return output[i].Name < output[j].Name })
+			} else {
+				//sort the arrays for equal check based on value instead of name
+				sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Renewable < tt.want[j].Renewable })
 			}
 			if !reflect.DeepEqual(tt.want, output) {
 				t.Errorf("historyendpoint = %v,\n want %v", output, tt.want)

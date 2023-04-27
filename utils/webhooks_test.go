@@ -4,41 +4,44 @@ import (
 	"assignment2/constants"
 	"assignment2/structs"
 	"encoding/json"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"log"
 	"net/http"
 	"net/http/httptest"
 	"sort"
 	"testing"
 	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // Test for webhook adding and getting. Also relies on remove to clean up after itself.
 func Test_firestoreStorage_Add_And_Get(t *testing.T) {
-	webhooks, err := NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
+	collID := GenerateRandomString(10)
+	webhooks, err := NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, collID)
 	if err != nil {
-		t.Fatal("Failed to create webhook manager")
+		t.Fatalf(err.Error())
 	}
+	defer func(webhooks WebhookManager) {
+		err := webhooks.DeleteCollection()
+		if err != nil {
+			log.Printf("Failed to delete collection %v \n", collID)
+		}
+	}(webhooks)
+
 	case1 := structs.StoredWebhook{
 		Url:          "https://testseetsetset.com",
 		Country:      "nor",
 		Calls:        0,
 		CurrentCalls: 0,
+		Event:        constants.COUNTRY_EVENT,
 	}
 	id, err := webhooks.Add(case1)
 	if err != nil {
 		t.Fatal(err.Error())
 	}
-	defer func() {
-		err = webhooks.Remove(id)
-		if err != nil {
-			log.Println("Failed to remove webhook after test")
-		}
-	}()
-
 	//tries to get the id
-	output, err, found := webhooks.Get(id)
+	output, err, found := webhooks.Get(constants.COUNTRY_EVENT, id)
 
 	if err != nil {
 		t.Fatal(err.Error())
@@ -59,7 +62,7 @@ func Test_fireStoreStorage_get_absent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err.Error())
 	}
-	v, err, found := webhooks.Get("Should not be here")
+	v, err, found := webhooks.Get(constants.ENDPOINT_EVENT, "Should not be here")
 	if status.Code(err) != codes.NotFound {
 		t.Fatalf("Error code was %v, expected %v", status.Code(err), codes.NotFound)
 	}
@@ -84,27 +87,29 @@ func Test_invocations(t *testing.T) {
 	ClientServer := httptest.NewServer(http.HandlerFunc(mockWebhookClient(response)))
 	defer ClientServer.Close()
 	//initializes the webhook manager and the server.
-	webhooks, err := NewWebhookManager("../"+
-		constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
+	collID := GenerateRandomString(10)
+	webhooks, err := NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, collID)
 	if err != nil {
-		t.Fatal(err.Error())
+		t.Fatalf(err.Error())
 	}
+	defer func(webhooks WebhookManager) {
+		err := webhooks.DeleteCollection()
+		if err != nil {
+			log.Printf("Failed to delete collection %v \n", collID)
+		}
+	}(webhooks)
+
 	webhook := structs.StoredWebhook{
 		Url:          ClientServer.URL,
-		Country:      "NOR",
+		Country:      "ÅÅÅ",
 		Calls:        2,
 		CurrentCalls: 0,
+		Event:        constants.COUNTRY_EVENT,
 	}
-	id, err := webhooks.Add(webhook)
+	_, err = webhooks.Add(webhook)
 	if err != nil {
 		t.Fatal(err.Error())
 	}
-	defer func(webhooks WebhookManager, id string) {
-		err := webhooks.Remove(id)
-		if err != nil {
-			log.Println("failed to remove webhook after test")
-		}
-	}(webhooks, id)
 	//todo should maybe use another function than time.sleep
 	//give the database some time to add the webhook
 	//invoke the country and check if a response gets sent
@@ -140,20 +145,28 @@ func mockWebhookClient(output interface{}) func(w http.ResponseWriter, r *http.R
 	}
 }
 
-//Test_deleteALl_and_getALL tests the deleteALl and getALL functions at the same time
-//this is done as the testing of one relies on the other. If this test fails there
-//may be records in the test database that need to manually removed.
+// Test_deleteALl_and_getALL tests the deleteALl and getALL functions at the same time
+// this is done as the testing of one relies on the other. If this test fails there
+// may be records in the test database that need to manually removed.
 func Test_deleteALl_and_getALL(t *testing.T) {
-	webhooks, err := NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
+	collID := GenerateRandomString(10)
+	webhooks, err := NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, collID)
 	if err != nil {
 		t.Fatalf(err.Error())
 	}
+	defer func(webhooks WebhookManager) {
+		err := webhooks.DeleteCollection()
+		if err != nil {
+			log.Printf("Failed to delete collection %v \n", collID)
+		}
+	}(webhooks)
+
 	//purge the collection
 	err = webhooks.DeleteCollection()
 	if err != nil {
 		t.Fatalf(err.Error())
 	}
-	got, err := webhooks.GetAll()
+	got, err := webhooks.GetAll(constants.COUNTRY_EVENT)
 	if err != nil {
 		t.Fatalf(err.Error())
 	}
@@ -162,9 +175,9 @@ func Test_deleteALl_and_getALL(t *testing.T) {
 	}
 	//define three test webhooks
 	testcase := []structs.StoredWebhook{
-		{Url: "test1.com", Country: "nor", Calls: 1, CurrentCalls: 0, Event: "idk"},
-		{Url: "test2.com", Country: "nor", Calls: 1, CurrentCalls: 0, Event: "idk"},
-		{Url: "test3.com", Country: "nor", Calls: 1, CurrentCalls: 0, Event: "idk"},
+		{Url: "test1.com", Country: "nor", Calls: 1, CurrentCalls: 0, Event: constants.COUNTRY_EVENT},
+		{Url: "test2.com", Country: "nor", Calls: 1, CurrentCalls: 0, Event: constants.COUNTRY_EVENT},
+		{Url: "test3.com", Country: "nor", Calls: 1, CurrentCalls: 0, Event: constants.COUNTRY_EVENT},
 	}
 	//add the testcases
 	for _, v := range testcase {
@@ -174,7 +187,7 @@ func Test_deleteALl_and_getALL(t *testing.T) {
 		}
 	}
 	//get the data from the database
-	got, err = webhooks.GetAll()
+	got, err = webhooks.GetAll(constants.COUNTRY_EVENT)
 	if err != nil {
 		t.Fatalf(err.Error())
 	}
@@ -187,11 +200,12 @@ func Test_deleteALl_and_getALL(t *testing.T) {
 			t.Fatalf("error on get all was: %v \n expected:%v", got, testcase)
 		}
 	}
+	time.Sleep(1 * time.Second)
 	err = webhooks.DeleteCollection()
 	if err != nil {
 		t.Fatalf(err.Error())
 	}
-	got, err = webhooks.GetAll()
+	got, err = webhooks.GetAll(constants.COUNTRY_EVENT)
 	if err != nil {
 		t.Fatalf(err.Error())
 	}

@@ -34,12 +34,6 @@ func main() {
 	firestoreAuthenticationFile := "./" + constants.FIRESTORE_AUTHENTICATION_PATH
 	webhooks, err := utils.NewWebhookManager(firestoreAuthenticationFile,
 		constants.COLLECTION_NAME)
-	cache, err := utils.GetFirestoreNeighbourCountryCache(firestoreAuthenticationFile, constants.COUNTRY_CACHE)
-	// Service shuts down if firestore fails.
-	if err != nil {
-		log.Println("failed to retrieve: " + firestoreAuthenticationFile)
-		log.Fatal(err)
-	}
 
 	// close fire store client
 	defer func() {
@@ -49,10 +43,33 @@ func main() {
 		}
 	}()
 
+	// Service shuts down if firestore fails.
+	if err != nil {
+		log.Println("failed to initialise webhooks," +
+			"failed to retrieve: " + firestoreAuthenticationFile)
+		log.Fatal(err)
+	}
+
+	// Initialises firestore cache
+	cache, err := utils.GetCountryCache(firestoreAuthenticationFile, constants.COUNTRY_CACHE)
+
+	// closes cache
+	defer func() {
+		err := cache.Close()
+		if err != nil {
+			log.Fatal("failed to close cache")
+		}
+	}()
+
+	// Service shuts down if firestore fails.
+	if err != nil {
+		log.Println("failed to initialise cache," +
+			"failed to retrieve: " + firestoreAuthenticationFile)
+		log.Fatal(err)
+	}
+
 	getWebhooks := func() int {
-		//TODO: function is not implemented yet so a hardcoded value is returned
-		allWebhooks, err := webhooks.GetAll()
-		numberOfWebhooks := len(allWebhooks)
+		numberOfWebhooks, err := webhooks.CountWebHooks()
 		if err != nil {
 			log.Fatal("Error getting webhooks from firebase")
 		}
@@ -60,7 +77,7 @@ func main() {
 	}
 
 	//The handlers used in this application
-	http.HandleFunc(constants.DefaultPath, handlers.DefaultHandler)
+	http.HandleFunc(constants.DEFAULT_PATH, handlers.DefaultHandler)
 	http.HandleFunc(constants.STATUS_ENDPOINT_PATH, handlers.StatusHandler(
 		getEndpoint, getTime, getWebhooks, getVersion, webhooks))
 	http.HandleFunc(constants.CURRENT_ENDPOINT_PATH, handlers.CurrentRenewablesHandler(webhooks, cache, getEndpoint))
@@ -72,5 +89,8 @@ func main() {
 		handlers.NotificationHandler(webhooks))
 
 	log.Println("Server starts on port " + port)
-	http.ListenAndServe(":"+port, nil)
+	err = http.ListenAndServe(":"+port, nil)
+	if err != nil {
+		log.Fatalf("failed to initialise server: %v", err)
+	}
 }

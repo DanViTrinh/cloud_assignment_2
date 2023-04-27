@@ -5,7 +5,6 @@ import (
 	"assignment2/structs"
 	"bytes"
 	"encoding/json"
-	"errors"
 	"io"
 	"math"
 	"net/http"
@@ -79,47 +78,50 @@ func TestStubRestCountriesGet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err.Error())
 	}
-
-	type wants struct {
-		response *http.Response
-		error    error
+	nilstruct := new(bytes.Buffer)
+	err = json.NewEncoder(nilstruct).Encode(nil)
+	if err != nil {
+		t.Fatalf(err.Error())
 	}
 	tests := []struct {
 		name    string
 		args    args
-		want    wants
-		wantErr bool
+		want    *http.Response
+		want404 bool
 	}{
 		{name: "Test alpha 3", args: struct {
 			data []structs.BorderCountry
 			url  string
 		}{data: data, url: constants.REST_COUNTRIES_PATH_ALPHA + "NOR"},
-			want: struct {
-				response *http.Response
-				error    error
-			}{response: &http.Response{
-				StatusCode: 200,
+			want: &http.Response{
+				StatusCode: http.StatusOK,
 				Header:     map[string][]string{"content-type": {"application/json"}},
 				Body:       io.NopCloser(buff),
-			}, error: nil}, wantErr: false},
+			},
+			want404: false},
 
 		{name: "Test non-existing country", args: struct {
 			data []structs.BorderCountry
 			url  string
-		}{data: data, url: constants.REST_COUNTRIES_PATH_ALPHA + "ASD"}, want: struct {
-			response *http.Response
-			error    error
-		}{response: nil, error: errors.New("NOTHING FOUND")}, wantErr: true},
+		}{data: data, url: constants.REST_COUNTRIES_PATH_ALPHA + "ASD"}, want: &http.Response{
+			StatusCode: http.StatusNotFound,
+			Header:     map[string][]string{"content-type": {"application/json"}},
+			Body:       io.NopCloser(nilstruct),
+		},
+			want404: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := StubRestCountriesGet(tt.args.data)(tt.args.url)
-			if (err != nil) != tt.wantErr {
-				t.Errorf("ArrayToHttpResp() error = %v, wantErr %v", err, tt.wantErr)
+			if err != nil {
+				t.Errorf(err.Error())
+			}
+			if tt.want404 && (tt.want.StatusCode != http.StatusNotFound) {
+				t.Errorf("ArrayToHttpResp() statuscode got = %v, want %v", got.StatusCode, tt.want.StatusCode)
 				return
 			}
-			if !reflect.DeepEqual(got, tt.want.response) {
-				t.Errorf("ArrayToHttpResp() got = %v, want %v", got, tt.want.response)
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("ArrayToHttpResp() got = %v, want %v", got, tt.want)
 			}
 		})
 	}
