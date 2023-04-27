@@ -4,6 +4,7 @@ import (
 	"assignment2/structs"
 	"encoding/csv"
 	"fmt"
+	"log"
 	"os"
 	"strconv"
 )
@@ -33,6 +34,7 @@ func ReadCSVCountriesGeneric(path string) (map[string][]structs.CountryInfo, err
 	defer func(file *os.File) {
 		err := file.Close()
 		if err != nil {
+			log.Println("error closing file ", err)
 		}
 	}(file)
 	reader := csv.NewReader(file)
