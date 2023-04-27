@@ -17,6 +17,7 @@ func CurrentRenewablesHandler(webhooks utils.WebhookManager, cache utils.Neighbo
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
+			webhooks.InvokeEndpointEvent()
 			CurrentRenewablesHandlerGet(w, r, webhooks, httpGet, cache)
 		default:
 			log.Printf("No implementation for method " + r.Method)
@@ -67,7 +68,7 @@ func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetF
 		log.Printf("Error when calling the restcountries api :%v", err)
 		return nil
 	}
-	if get.StatusCode == http.StatusNotFound {
+	if get.StatusCode != http.StatusOK {
 		// If the country was not found with the alpha endpoint, try the name endpoint.
 		get, err = httpGet(constants.REST_COUNTRIES_PATH_NAME + country + constants.FULLTEXT_TRUE)
 		if err != nil {
@@ -75,7 +76,7 @@ func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetF
 			log.Printf("Error when calling the restcountries api: :%v", err)
 			return nil
 		}
-		if get.StatusCode == http.StatusNotFound {
+		if get.StatusCode != http.StatusOK {
 			return []structs.BorderCountry{}
 		}
 	}
@@ -95,6 +96,9 @@ func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetF
 func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 	httpGet HttpGetFunc, cache utils.NeighbourCountryCache) []structs.BorderCountry {
 	countriesInfoFromAPI := searchForCountryAPI(country, w, httpGet, cache)
+	if len(countriesInfoFromAPI) == 0 {
+		return []structs.BorderCountry{}
+	}
 	var borderingCountries []structs.BorderCountry
 	for _, countries := range countriesInfoFromAPI {
 		searchedCountry := structs.BorderCountry{
@@ -104,11 +108,10 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 		}
 		borderingCountries = append(borderingCountries, searchedCountry)
 		for _, neighbour := range countries.Borders {
-			var neighbourInfo []structs.BorderCountry
-			localCountry, err := cache.Get(neighbour)
-			//If the localCountry is found in the cache, add it to the array
+			var neighbourCountries []structs.BorderCountry
+			country, err := cache.Get(neighbour)
 			if err == nil {
-				neighbourInfo = append(neighbourInfo, localCountry)
+				neighbourCountries = append(neighbourCountries, country)
 			} else {
 				urlCountry := constants.REST_COUNTRIES_PATH_ALPHA + neighbour
 				get, err := httpGet(urlCountry)
@@ -117,14 +120,14 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 					log.Printf("Error when calling the restcountries api: %v", err)
 					return nil
 				}
-				if err := json.NewDecoder(get.Body).Decode(&neighbourInfo); err != nil {
+				if err := json.NewDecoder(get.Body).Decode(&neighbourCountries); err != nil {
 					http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 					log.Printf("Error when decoding country info into BorderCountry struct: %v", err)
 					return nil
 				}
-				cache.Set(neighbourInfo[0])
+				cache.Set(neighbourCountries[0])
 			}
-			borderingCountries = append(borderingCountries, neighbourInfo...)
+			borderingCountries = append(borderingCountries, neighbourCountries...)
 		}
 	}
 	if len(borderingCountries) == 0 {
@@ -139,6 +142,9 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 // get the information from the CSV file, then return a struct with this info.
 func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter, httpGet HttpGetFunc, cache utils.NeighbourCountryCache) []structs.CountryInfo {
 	neighbourInfoFromAPI := searchForBorderingCountriesAPI(country, w, httpGet, cache)
+	if len(neighbourInfoFromAPI) == 0 {
+		return []structs.CountryInfo{}
+	}
 	var countryInfoFromCSV []structs.CountryInfo
 	countryInfoSlice, err := utils.UnwrapCSVData()
 	if err != nil {
@@ -155,9 +161,6 @@ func borderingCountriesInfoCSV(country string, year int, w http.ResponseWriter, 
 				})
 			}
 		}
-	}
-	if len(countryInfoFromCSV) == 0 {
-		return []structs.CountryInfo{}
 	}
 	return countryInfoFromCSV
 }
