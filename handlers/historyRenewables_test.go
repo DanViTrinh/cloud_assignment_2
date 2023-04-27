@@ -206,25 +206,25 @@ func Test_HistoryRenewablesHandlerForCountries(t *testing.T) {
 		want     []structs.CountryInfo
 	}{{
 		name:     "All data for norway",
-		request:  testServer.URL + constants.HISTORY_ENDPOINT_PATH + "nor",
+		request:  testServer.URL + constants.HISTORY_ENDPOINT_PATH + "/nor",
 		autoSort: true,
 		want:     countries["NOR"],
 	},
 		{
 			name:     "Sweden data 1980-1990",
-			request:  testServer.URL + constants.HISTORY_ENDPOINT_PATH + "swe?begin=1980&end=1990",
+			request:  testServer.URL + constants.HISTORY_ENDPOINT_PATH + "/swe?begin=1980&end=1990",
 			autoSort: true,
 			want:     GetRecordsBetweenDates(&sweden, 1980, 1990),
 		},
 		{
 			name:     "All data for norway sortByValue",
-			request:  testServer.URL + constants.HISTORY_ENDPOINT_PATH + "nor?sortByValue=true",
+			request:  testServer.URL + constants.HISTORY_ENDPOINT_PATH + "/nor?sortByValue=true",
 			autoSort: false,
 			want:     countries["NOR"],
 		},
 		{
 			name:     "Sweden data 1980-1990 sortByValue",
-			request:  testServer.URL + constants.HISTORY_ENDPOINT_PATH + "swe?begin=1980&end=1990&sortByValue=true",
+			request:  testServer.URL + constants.HISTORY_ENDPOINT_PATH + "/swe?begin=1980&end=1990&sortByValue=true",
 			autoSort: false,
 			want:     GetRecordsBetweenDates(&sweden, 1980, 1990),
 		},

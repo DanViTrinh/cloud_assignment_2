@@ -7,9 +7,9 @@ const VERSION_NUMBER = "V1"
 
 // Endpoint constants
 const DEFAULT_PATH = "/"
-const STATUS_ENDPOINT_PATH = "/energy/v1/status/"
-const CURRENT_ENDPOINT_PATH = "/energy/v1/renewables/current/"
-const HISTORY_ENDPOINT_PATH = "/energy/v1/renewables/history/"
+const STATUS_ENDPOINT_PATH = "/energy/v1/status"
+const CURRENT_ENDPOINT_PATH = "/energy/v1/renewables/current"
+const HISTORY_ENDPOINT_PATH = "/energy/v1/renewables/history"
 const NOTIFICATIONS_ENDPOINT_PATH = "/energy/v1/notifications"
 
 // API endpoint constants

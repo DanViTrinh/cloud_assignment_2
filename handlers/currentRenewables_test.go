@@ -420,17 +420,17 @@ func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
 	}{
 		{
 			name:    "Norway info",
-			request: server.URL + constants.CURRENT_ENDPOINT_PATH + "nor",
+			request: server.URL + constants.CURRENT_ENDPOINT_PATH + "/" + "nor",
 			want:    []structs.CountryInfo{{Name: "Norway", Code: "NOR", Year: 2021, Renewable: 71.558365}},
 		},
 		{
 			name:    "Sweden info",
-			request: server.URL + constants.CURRENT_ENDPOINT_PATH + "swe",
+			request: server.URL + constants.CURRENT_ENDPOINT_PATH + "/" + "swe",
 			want:    []structs.CountryInfo{{Name: "Sweden", Code: "SWE", Year: 2021, Renewable: 50.924007}},
 		},
 		{
 			name:    "norway info neighbours",
-			request: server.URL + constants.CURRENT_ENDPOINT_PATH + "nor?neighbours=true",
+			request: server.URL + constants.CURRENT_ENDPOINT_PATH + "/" + "nor?neighbours=true",
 			want: []structs.CountryInfo{
 				{Name: "Norway", Code: "NOR", Year: 2021, Renewable: 71.558365},
 				{Name: "Sweden", Code: "SWE", Year: 2021, Renewable: 50.924007},
