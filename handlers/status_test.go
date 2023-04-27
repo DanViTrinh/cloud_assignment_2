@@ -8,7 +8,6 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"io"
-	"io/ioutil"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -131,7 +130,7 @@ func stubResponseForCountryAPI(buf *bytes.Buffer, url string,
 func getResp(body io.Reader) *http.Response {
 	return &http.Response{
 		StatusCode: 200,
-		Body:       ioutil.NopCloser(body),
+		Body:       io.NopCloser(body),
 	}
 }
 
