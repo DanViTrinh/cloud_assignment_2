@@ -67,7 +67,7 @@ func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetF
 		log.Printf("Error when calling the restcountries api :%v", err)
 		return nil
 	}
-	if get.StatusCode == http.StatusNotFound {
+	if get.StatusCode != http.StatusOK {
 		// If the country was not found with the alpha endpoint, try the name endpoint.
 		get, err = httpGet(constants.REST_COUNTRIES_PATH_NAME + country + constants.FULLTEXT_TRUE)
 		if err != nil {
@@ -75,7 +75,7 @@ func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetF
 			log.Printf("Error when calling the restcountries api: :%v", err)
 			return nil
 		}
-		if get.StatusCode == http.StatusNotFound {
+		if get.StatusCode != http.StatusOK {
 			return []structs.BorderCountry{}
 		}
 	}
