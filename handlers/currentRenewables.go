@@ -130,9 +130,6 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 			borderingCountries = append(borderingCountries, neighbourCountries...)
 		}
 	}
-	if len(borderingCountries) == 0 {
-		return []structs.BorderCountry{}
-	}
 	return borderingCountries
 }
 
