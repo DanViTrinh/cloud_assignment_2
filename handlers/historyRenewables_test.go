@@ -264,6 +264,9 @@ func TestHistoryRenewablesHandlerForAverage(t *testing.T) {
 	}
 	handler := HistoryRenewablesHandler
 	webhooks, err := utils.NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
+	if err != nil {
+		t.Fatalf("Failed to initialize webhook manager: %v",err)
+	}
 	server := httptest.NewServer(http.HandlerFunc(handler(webhooks)))
 	defer server.Close()
 	tests := []struct {

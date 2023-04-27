@@ -54,7 +54,7 @@ func main() {
 	cache, err := utils.GetCountryCache(firestoreAuthenticationFile, constants.COUNTRY_CACHE)
 
 	// closes cache
-	defer  func() {
+	defer func() {
 		err := cache.Close()
 		if err != nil {
 			log.Fatal("failed to close cache")
@@ -91,5 +91,8 @@ func main() {
 		handlers.NotificationHandler(webhooks))
 
 	log.Println("Server starts on port " + port)
-	http.ListenAndServe(":"+port, nil)
+	err = http.ListenAndServe(":"+port, nil)
+	if err != nil {
+		log.Fatalf("failed to initialise server: %v", err)
+	}
 }
