@@ -8,8 +8,9 @@ TODO: add stuff
     - [History renewables](#history-renewables)
     - [Status](#status)
     - [Notification](#notification)
-- [5. Testing](#5-testing)
-  - [Edge cases](#edge-cases)
+- [5. Caching](#5-caching)
+- [6. Testing](#6-testing)
+- [7. Edge cases](#7-edge-cases)
 
 
 <a name="intro"></a>
@@ -249,8 +250,11 @@ The message will be a json post request on the form:
   "calls": 1
 }
 ````
-
-## 5. Testing
+## 5. Caching
+To avoid unnecessary request for the external country api. The borders of countries is cached on firestore.
+If a cached item is older than 24 hours, the item will be replaced when you try and retrieve the item. 
+The disadvantage of this is that the firestore read/write is increased.
+## 6. Testing
 To avoid unnecessary requests the test all implement stubbing of the third party api's
 this is done in the application through dependency injection for the requests.
 
@@ -264,7 +268,7 @@ To separate test calls from real calls we use test collections in the database f
 These test collections are utilized by passing in the database handler with a different collection
 into the functions during tests. For certain tests that are sensitive to the fire base state, a randomized
 collection is used which is torn down afterwards
-### Edge cases
+## 7. Edge cases
 
 Since we use a third-party library to find countries neighbours, even if we don't have the country in
 our dataset, there are certain "invalid" queries that goes through. 
