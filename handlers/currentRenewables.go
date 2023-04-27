@@ -67,20 +67,20 @@ func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetF
 		log.Printf("Error when calling the restcountries api :%v", err)
 		return nil
 	}
-	if get.StatusCode != http.StatusOK {
-		// If there's an error with the alpha endpoint, try the name endpoint
+	if get.StatusCode == http.StatusNotFound {
+		// If the country was not found with the alpha endpoint, try the name endpoint.
 		get, err = httpGet(constants.REST_COUNTRIES_PATH_NAME + country + constants.FULLTEXT_TRUE)
 		if err != nil {
 			http.Error(w, http.StatusText(http.StatusGatewayTimeout), http.StatusGatewayTimeout)
 			log.Printf("Error when calling the restcountries api: :%v", err)
 			return nil
 		}
-		if get.StatusCode != http.StatusOK {
+		if get.StatusCode == http.StatusNotFound {
 			return []structs.BorderCountry{}
 		}
 	}
 	if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err != nil {
-		http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		log.Printf("Error when decoding country info into BorderCountry struct: %v", err)
 		return nil
 	}
@@ -118,7 +118,7 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 					return nil
 				}
 				if err := json.NewDecoder(get.Body).Decode(&neighbourInfo); err != nil {
-					http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
+					http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 					log.Printf("Error when decoding country info into BorderCountry struct: %v", err)
 					return nil
 				}
@@ -199,24 +199,24 @@ func findMax() (int, error) {
 // CurrentRenewablesHandlerGet
 // Handles user input and encoding of data that is returned to the user.
 func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.WebhookManager, httpGet HttpGetFunc, cache utils.NeighbourCountryCache) {
-	pathParts := strings.Split(r.URL.Path, "/")
+	pathParts := strings.Split(strings.TrimSuffix(r.URL.Path, "/"), "/")
 	if len(pathParts) != 6 {
 		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
-		log.Println("Format error, invalid length of request")
+		log.Printf("Format error, invalid length of request")
 		return
 	}
 	var countryInfo []structs.CountryInfo
 	showNeighbourStats, err := getBoolQueryParam(r, "neighbours")
 	if err != nil {
 		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
-		log.Println("Error when trying to convert string to bool")
+		log.Printf("Error when trying to convert string to bool: %v", err)
 		return
 	}
 	userSearchCountry := pathParts[5]
 	maxYear, err := findMax()
 	if err != nil {
 		http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
-		log.Println("Error when trying to convert string to bool")
+		log.Printf("Error when trying to find the max year in the CSV file: %v", err)
 		return
 	}
 	if userSearchCountry == "" && showNeighbourStats == false {
@@ -233,7 +233,7 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request, webhook
 	err = json.NewEncoder(w).Encode(countryInfo)
 	if err != nil {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-		log.Println("Error when trying to encode countryInfo")
+		log.Printf("Error when trying to encode countryInfo: %v", err)
 		return
 	}
 }
