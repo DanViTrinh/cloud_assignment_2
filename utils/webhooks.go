@@ -34,6 +34,7 @@ type WebhookManager interface {
 	Close() error
 	Remove(id string) error
 	InvokeCountryEvent(country string)
+	InvokeEndpointEvent()
 	Status() int
 	CountWebHooks() (int, error)
 }
@@ -316,7 +317,7 @@ func (webhooks *firestoreWebhooks) InvokeEndpointEvent() {
 			log.Printf("failed to convert webhook to struct: %v", err)
 		}
 
-		if strings.EqualFold(constants.COUNTRY_EVENT, webhook.Event) && len(webhook.Country) == 0 {
+		if strings.EqualFold(constants.ENDPOINT_EVENT, webhook.Event) && len(webhook.Country) == 0 {
 			_, err := doc.Ref.Update(webhooks.ctx,
 				[]firestore.Update{{
 					Path: "CurrentCalls", Value: webhook.CurrentCalls + 1}})
