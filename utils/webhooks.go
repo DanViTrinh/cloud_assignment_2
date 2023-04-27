@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -27,8 +28,8 @@ import (
 // Unified way of accessing webhooks
 type WebhookManager interface {
 	Add(webhook structs.StoredWebhook) (string, error)
-	Get(id string) (structs.DisplayedWebhook, error, bool)
-	GetAll() ([]structs.DisplayedWebhook, error)
+	Get(eventType, id string) (structs.DisplayedWebhook, error, bool)
+	GetAll(eventType string) ([]structs.DisplayedWebhook, error)
 	DeleteCollection() error
 	Close() error
 	Remove(id string) error
@@ -79,7 +80,7 @@ func (webhooks *firestoreWebhooks) Add(webhook structs.StoredWebhook) (string, e
 //		handle general error
 //	}
 //	display webhook
-func (webhooks *firestoreWebhooks) Get(id string) (structs.DisplayedWebhook, error, bool) {
+func (webhooks *firestoreWebhooks) Get(eventType, id string) (structs.DisplayedWebhook, error, bool) {
 
 	res := webhooks.fireStoreClient.Collection(webhooks.collectionName).Doc(id)
 
@@ -92,19 +93,30 @@ func (webhooks *firestoreWebhooks) Get(id string) (structs.DisplayedWebhook, err
 		return structs.DisplayedWebhook{}, err, true
 	}
 
-	m := doc.Data()
+	var storedWebhook structs.StoredWebhook
+	err = doc.DataTo(&storedWebhook)
 
-	var webhook structs.DisplayedWebhook
-	webhook.WebHookId = doc.Ref.ID
-
-	err = convertMapToStruct(m, &webhook)
 	if err != nil {
-		return structs.DisplayedWebhook{},
-			fmt.Errorf("failed to convert webhook map to struct: %v", err),
-			true
+		return structs.DisplayedWebhook{}, errors.New("error using function DataTo()"), true
 	}
 
-	return webhook, nil, true
+	if !strings.EqualFold(storedWebhook.Event, eventType) {
+		return structs.DisplayedWebhook{}, errors.New("could not find the webhook"), true
+	}
+
+	marshalledStoredWebhook, err := json.Marshal(storedWebhook)
+	if err != nil {
+		return structs.DisplayedWebhook{}, errors.New("error using marshal"), true
+	}
+
+	var displayedWebhook structs.DisplayedWebhook
+
+	err = json.Unmarshal(marshalledStoredWebhook, &displayedWebhook)
+	if err != nil {
+		return structs.DisplayedWebhook{}, errors.New("error using unmarshal"), true
+	}
+	displayedWebhook.WebHookId = doc.Ref.ID
+	return displayedWebhook, nil, true
 }
 
 // GetAll webhooks in collection in the DisplayedWebhook format.
@@ -122,7 +134,7 @@ func (webhooks *firestoreWebhooks) Get(id string) (structs.DisplayedWebhook, err
 //		 handle error
 //	}
 //	display webhooks
-func (webhooks *firestoreWebhooks) GetAll() ([]structs.DisplayedWebhook, error) {
+func (webhooks *firestoreWebhooks) GetAll(eventType string) ([]structs.DisplayedWebhook, error) {
 
 	// TODO: use get all instead of this slow method.
 
@@ -145,19 +157,30 @@ func (webhooks *firestoreWebhooks) GetAll() ([]structs.DisplayedWebhook, error) 
 				fmt.Errorf("failed to connect to firestore or iterate through collection: %v", err)
 		}
 
-		m := doc.Data()
-		var webhook structs.DisplayedWebhook
-		webhook.WebHookId = doc.Ref.ID
+		var storedWebhook structs.StoredWebhook
+		err = doc.DataTo(&storedWebhook)
 
-		// TODO: use doc.DataTo instead
-		err = convertMapToStruct(m, &webhook)
 		if err != nil {
-			return nil,
-				fmt.Errorf("failed to convert webhook map to struct: %v", err)
+			return []structs.DisplayedWebhook{}, errors.New("error using function DataTo()")
 		}
-		foundWebhooks = append(foundWebhooks, webhook)
-	}
 
+		if strings.EqualFold(storedWebhook.Event, eventType) {
+			marshalledStoredWebhook, err := json.Marshal(storedWebhook)
+			if err != nil {
+				return []structs.DisplayedWebhook{}, errors.New("error using marshal")
+			}
+
+			var displayedWebhook structs.DisplayedWebhook
+
+			err = json.Unmarshal(marshalledStoredWebhook, &displayedWebhook)
+			if err != nil {
+				return []structs.DisplayedWebhook{}, errors.New("error using unmarshal")
+			}
+			displayedWebhook.WebHookId = doc.Ref.ID
+
+			foundWebhooks = append(foundWebhooks, displayedWebhook)
+		}
+	}
 	return foundWebhooks, nil
 }
 

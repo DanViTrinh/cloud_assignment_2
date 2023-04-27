@@ -54,7 +54,7 @@ func main() {
 	cache, err := utils.GetCountryCache(firestoreAuthenticationFile, constants.COUNTRY_CACHE)
 
 	// closes cache
-	defer  func() {
+	defer func() {
 		err := cache.Close()
 		if err != nil {
 			log.Fatal("failed to close cache")
@@ -69,9 +69,7 @@ func main() {
 	}
 
 	getWebhooks := func() int {
-		//TODO: function is not implemented yet so a hardcoded value is returned
-		allWebhooks, err := webhooks.GetAll()
-		numberOfWebhooks := len(allWebhooks)
+		numberOfWebhooks, err := webhooks.CountWebHooks()
 		if err != nil {
 			log.Fatal("Error getting webhooks from firebase")
 		}
@@ -91,5 +89,8 @@ func main() {
 		handlers.NotificationHandler(webhooks))
 
 	log.Println("Server starts on port " + port)
-	http.ListenAndServe(":"+port, nil)
+	err = http.ListenAndServe(":"+port, nil)
+	if err != nil {
+		log.Fatalf("failed to initialise server: %v", err)
+	}
 }

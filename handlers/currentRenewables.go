@@ -19,7 +19,7 @@ func CurrentRenewablesHandler(webhooks utils.WebhookManager, cache utils.Neighbo
 		case http.MethodGet:
 			CurrentRenewablesHandlerGet(w, r, webhooks, httpGet, cache)
 		default:
-			log.Println("No implementation for method " + r.Method)
+			log.Printf("No implementation for method " + r.Method)
 			http.Error(w, http.StatusText(http.StatusNotImplemented), http.StatusNotImplemented)
 		}
 	}
@@ -51,8 +51,8 @@ func SearchForAllCountriesCSV(year int, country string) []structs.CountryInfo {
 }
 
 // searchForCountryAPI
-// Checks if parameter input matches either a name or an alpha-code of a country in the CSV file.
-// If it does, it searches for the related country in the restcountries API using the alpha-code.
+// Checks cache first, if the country is not there, it searches with alpha code,
+// if that fails, searches with the name. At the end the country is cached.
 func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetFunc, cache utils.NeighbourCountryCache) []structs.BorderCountry {
 	var countryInfoFromAPI []structs.BorderCountry
 	countryCache, err := cache.Get(country)
@@ -64,33 +64,34 @@ func searchForCountryAPI(country string, w http.ResponseWriter, httpGet HttpGetF
 	get, err := httpGet(constants.REST_COUNTRIES_PATH_ALPHA + country)
 	if err != nil {
 		http.Error(w, http.StatusText(http.StatusGatewayTimeout), http.StatusGatewayTimeout)
-		log.Println("Error when calling the restcountries api")
+		log.Printf("Error when calling the restcountries api :%v", err)
 		return nil
 	}
 	if get.StatusCode != http.StatusOK {
 		// If there's an error with the alpha endpoint, try the name endpoint
-		get, err = httpGet(constants.REST_COUNTRIES_PATH_NAME + country)
+		get, err = httpGet(constants.REST_COUNTRIES_PATH_NAME + country + constants.FULLTEXT_TRUE)
 		if err != nil {
 			http.Error(w, http.StatusText(http.StatusGatewayTimeout), http.StatusGatewayTimeout)
-			log.Println("Error when calling the restcountries api")
+			log.Printf("Error when calling the restcountries api: :%v", err)
 			return nil
+		}
+		if get.StatusCode != http.StatusOK {
+			return []structs.BorderCountry{}
 		}
 	}
 	if err := json.NewDecoder(get.Body).Decode(&countryInfoFromAPI); err != nil {
 		http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
-		log.Println("Error when decoding country info into BorderCountry struct")
+		log.Printf("Error when decoding country info into BorderCountry struct: %v", err)
 		return nil
-	}
-	if len(countryInfoFromAPI) == 0 {
-		return []structs.BorderCountry{}
 	}
 	cache.Set(countryInfoFromAPI[0])
 	return countryInfoFromAPI
 }
 
 // searchForBorderingCountriesAPI
-// Searches for all the neighbours of the country returned from searchForCountryAPI.
-// Returns struct with information of the country itself and all its neighbours.
+// Searches for all the neighbours of the country returned from searchForCountryAPI in the cache first,
+// if that fails, it searches for them in the API and returns a struct with information of the country
+// itself and all its neighbours. Afterwards it caches the countries.
 func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 	httpGet HttpGetFunc, cache utils.NeighbourCountryCache) []structs.BorderCountry {
 	countriesInfoFromAPI := searchForCountryAPI(country, w, httpGet, cache)
@@ -113,12 +114,12 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 				get, err := httpGet(urlCountry)
 				if err != nil {
 					http.Error(w, http.StatusText(http.StatusGatewayTimeout), http.StatusGatewayTimeout)
-					log.Println("Error when calling the restcountries api")
+					log.Printf("Error when calling the restcountries api: %v", err)
 					return nil
 				}
 				if err := json.NewDecoder(get.Body).Decode(&neighbourInfo); err != nil {
 					http.Error(w, http.StatusText(http.StatusNotFound), http.StatusNotFound)
-					log.Println("Error when decoding country info into BorderCountry struct")
+					log.Printf("Error when decoding country info into BorderCountry struct: %v", err)
 					return nil
 				}
 				cache.Set(neighbourInfo[0])
@@ -205,7 +206,7 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request, webhook
 		return
 	}
 	var countryInfo []structs.CountryInfo
-	boolVariable, err := getBoolQueryParam(r, "neighbours")
+	showNeighbourStats, err := getBoolQueryParam(r, "neighbours")
 	if err != nil {
 		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 		log.Println("Error when trying to convert string to bool")
@@ -218,11 +219,11 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request, webhook
 		log.Println("Error when trying to convert string to bool")
 		return
 	}
-	if userSearchCountry == "" && boolVariable == false {
+	if userSearchCountry == "" && showNeighbourStats == false {
 		countryInfo = SearchForAllCountriesCSV(maxYear, "")
-	} else if userSearchCountry != "" && boolVariable == false {
+	} else if userSearchCountry != "" && showNeighbourStats == false {
 		countryInfo = SearchForAllCountriesCSV(maxYear, userSearchCountry)
-	} else if boolVariable == true {
+	} else if showNeighbourStats == true {
 		countryInfo = borderingCountriesInfoCSV(userSearchCountry, maxYear, w, httpGet, cache)
 	}
 	for _, countries := range countryInfo {

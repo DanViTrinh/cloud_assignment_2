@@ -415,7 +415,7 @@ func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
 		{
 			name:    "Sweden info",
 			request: server.URL + constants.CURRENT_ENDPOINT_PATH + "swe",
-			want:    []structs.CountryInfo{{"Sweden", "SWE", 2021, 50.924007}},
+			want:    []structs.CountryInfo{{Name: "Sweden", Code: "SWE", Year: 2021, Renewable: 50.924007}},
 		},
 		{
 			name:    "norway info neighbours",
@@ -424,7 +424,7 @@ func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
 				{Name: "Norway", Code: "NOR", Year: 2021, Renewable: 71.558365},
 				{Name: "Sweden", Code: "SWE", Year: 2021, Renewable: 50.924007},
 				{Name: "Finland", Code: "FIN", Year: 2021, Renewable: 34.61129},
-				{"Russia", "RUS", 2021, 6.6202893}},
+				{Name: "Russia", Code: "RUS", Year: 2021, Renewable: 6.6202893}},
 		},
 	}
 	for _, tt := range tests {
