@@ -286,9 +286,9 @@ func TestHistoryRenewablesHandlerForAverage(t *testing.T) {
 		want:     CalculateAverageForEach(&countries, BEGINNING_DEFAULT, END_DEFAULT),
 	}, {
 		name:     "Average for time period",
-		request:  testServer.URL + constants.HISTORY_ENDPOINT_PATH + "?begin=1980&end=2000",
+		request:  testServer.URL + constants.HISTORY_ENDPOINT_PATH + "?begin=1960&end=1970",
 		autoSort: true,
-		want:     CalculateAverageForEach(&countries, 1980, 2000),
+		want:     CalculateAverageForEach(&countries, 1960, 1970),
 	},
 	}
 
