@@ -29,7 +29,6 @@ func HistoryRenewablesHandler(webhooks utils.WebhookManager) func(w http.Respons
 	}
 }
 
-//TODO maybe make queries case insensitive
 func histHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.WebhookManager) {
 	urlInfo := strings.Split(strings.TrimSuffix(r.URL.Path, "/"), "/")
 	countryStr := ""
@@ -67,14 +66,12 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.Webho
 		//filters for any date specifiers.
 		tmp = GetRecordsBetweenDates(&tmp, begin, end)
 
-		//TODO CHECK IF ERROR HANDLING OF THIS IS NECESSARY
 		go webhooks.InvokeCountryEvent(countryStr)
 		//Put output into output array
 		for _, v := range tmp {
 			output = append(output, v)
 		}
 	} else {
-		//TODO maybe add invocations for all countries here or something idk
 		for _, v := range CalculateAverageForEach(&countriesData, begin, end) {
 			output = append(output, v)
 		}
@@ -137,6 +134,9 @@ func CalculateAverageBetween(country []structs.CountryInfo, begin, end int) floa
 	average := float64(0)
 	//filters for date if it has been specified
 	country = GetRecordsBetweenDates(&country, begin, end)
+	if len(country) == 0 {
+		return -1
+	}
 	for _, v := range country {
 		average += v.Renewable
 	}

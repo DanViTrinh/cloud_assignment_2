@@ -20,15 +20,15 @@ func DefaultHandler(w http.ResponseWriter, _ *http.Request) {
 	<p>To see information of the country and its neighbours as well: /energy/v1/renewables/current/{country code or country name?}?neighbours=true</p>
 	<p>Example request: <a href="/energy/v1/renewables/current/norway?neighbours=true">/energy/v1/renewables/current/norway?neighbours=true</a></p>
 
-	<p>To see information of a country's historic renewable energy percentage: /energy/v1/renewables/history/{country?}</p>
+	<p>To see information of a country's historic renewable energy percentage: /energy/v1/renewables/history/{country code?}</p>
 	<p>Example request: <a href="/energy/v1/renewables/history/nor">/energy/v1/renewables/history/nor</a></p>
 
-	<p>To see information of a country's historic renewable energy percentage from one year to another: /energy/v1/renewables/history/{country?}{?begin=year&end=year?}</p>
+	<p>To see information of a country's historic renewable energy percentage from one year to another: /energy/v1/renewables/history/{country code?}{?begin=year&end=year?}</p>
 	<p>Example request: <a href="/energy/v1/renewables/history/nor?begin=1980&end=2021">/energy/v1/renewables/history/nor?begin=1980&end=2021</a></p>
 
 	<p>To register webhooks that are triggered based on any invocation: Call POST on /energy/v1/notifications/</p>
 
-	<p>To register webhooks that are triggered based on invocations on a specific country: Call POST on /energy/v1/notifications/{country?}</p>
+	<p>To register webhooks that are triggered based on invocations on a specific country: Call POST on /energy/v1/notifications/{country code?}</p>
 
 	<p>To delete registered webhooks: Call DELETE on /energy/v1/notifications/{id}</p>
 
