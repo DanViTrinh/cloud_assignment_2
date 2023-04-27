@@ -5,7 +5,6 @@ import (
 	"assignment2/structs"
 	"assignment2/utils"
 	"encoding/json"
-	"log"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -45,8 +44,8 @@ func TestCurrentRenewablesHandler(t *testing.T) {
 
 	}()
 
-	server := httptest.NewServer(http.HandlerFunc(handler(webhooks, cache, borderingCountriesNorway())))
-	defer server.Close()
+	testserver := httptest.NewServer(http.HandlerFunc(handler(webhooks, cache, borderingCountriesNorway())))
+	defer testserver.Close()
 
 	client := http.Client{}
 
@@ -150,20 +149,10 @@ func Test_borderingCountriesInfoCSV(t *testing.T) {
 		{Name: "Russia", Code: "RUS", Year: 2021, Renewable: float64(6.6202893)},
 	}
 
-	cacheID := utils.GenerateRandomString(10)
-	cache, err := utils.GetCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, cacheID)
-
+	cache, err := utils.GetCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
 	if err != nil {
 		t.Fatal(err.Error())
 	}
-	defer func() {
-		err := cache.Clear()
-		if err != nil {
-			log.Printf("Failed to clear cache %v", cacheID)
-		}
-
-	}()
-
 	type args struct {
 		country string
 		year    int
@@ -278,20 +267,10 @@ func Test_searchForBorderingCountriesAPI(t *testing.T) {
 		},
 	}
 
-	cacheID := utils.GenerateRandomString(10)
-	cache, err := utils.GetCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, cacheID)
-
+	cache, err := utils.GetCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
 	if err != nil {
 		t.Fatal(err.Error())
 	}
-	defer func() {
-		err := cache.Clear()
-		if err != nil {
-			log.Printf("Failed to clear cache %v", cacheID)
-		}
-
-	}()
-
 	mockHttpGet := utils.StubRestCountriesGet(case1)
 	w := httptest.NewRecorder()
 	type args struct {
@@ -332,20 +311,10 @@ func Test_searchForCountryAPI(t *testing.T) {
 		},
 	}
 
-	cacheID := utils.GenerateRandomString(10)
-	cache, err := utils.GetCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, cacheID)
-
+	cache, err := utils.GetCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
 	if err != nil {
 		t.Fatal(err.Error())
 	}
-	defer func() {
-		err := cache.Clear()
-		if err != nil {
-			log.Printf("Failed to clear cache %v", cacheID)
-		}
-
-	}()
-
 	mockHttpGet := utils.StubRestCountriesGet(case1)
 	w := httptest.NewRecorder()
 	type args struct {
@@ -435,20 +404,10 @@ func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
 		return
 	}
 
-	cacheID := utils.GenerateRandomString(10)
-	cache, err := utils.GetCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, cacheID)
-
+	cache, err := utils.GetCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
 	if err != nil {
 		t.Fatal(err.Error())
 	}
-	defer func() {
-		err := cache.Clear()
-		if err != nil {
-			log.Printf("Failed to clear cache %v", cacheID)
-		}
-
-	}()
-
 	handler := CurrentRenewablesHandler(webhooks, cache, utils.StubRestCountriesGet(countries))
 	server := httptest.NewServer(http.HandlerFunc(handler))
 	defer server.Close()
