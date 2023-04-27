@@ -45,6 +45,12 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.Webho
 	if i, err := strconv.Atoi(r.URL.Query().Get("end")); err == nil {
 		end = i
 	}
+
+	if begin > end {
+		http.Error(w, "begin has to be greater than end: "+http.StatusText(http.StatusBadRequest),
+			http.StatusBadRequest)
+		return
+	}
 	//Checks if user wants output sorted.
 	sortbyValue := false
 	if i, err := strconv.ParseBool(r.URL.Query().Get("sortByValue")); err == nil {
