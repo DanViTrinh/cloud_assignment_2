@@ -78,10 +78,14 @@ func main() {
 
 	//The handlers used in this application
 	http.HandleFunc(constants.DEFAULT_PATH, handlers.DefaultHandler)
+	http.HandleFunc(constants.STATUS_ENDPOINT_PATH+"/", handlers.StatusHandler(
+		getEndpoint, getTime, getWebhooks, getVersion, webhooks))
 	http.HandleFunc(constants.STATUS_ENDPOINT_PATH, handlers.StatusHandler(
 		getEndpoint, getTime, getWebhooks, getVersion, webhooks))
 	http.HandleFunc(constants.CURRENT_ENDPOINT_PATH, handlers.CurrentRenewablesHandler(webhooks, cache, getEndpoint))
+	http.HandleFunc(constants.CURRENT_ENDPOINT_PATH+"/", handlers.CurrentRenewablesHandler(webhooks, cache, getEndpoint))
 	http.HandleFunc(constants.HISTORY_ENDPOINT_PATH, handlers.HistoryRenewablesHandler(webhooks))
+	http.HandleFunc(constants.HISTORY_ENDPOINT_PATH+"/", handlers.HistoryRenewablesHandler(webhooks))
 
 	http.HandleFunc(constants.NOTIFICATIONS_ENDPOINT_PATH,
 		handlers.NotificationHandler(webhooks))
