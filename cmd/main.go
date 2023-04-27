@@ -77,7 +77,7 @@ func main() {
 	}
 
 	//The handlers used in this application
-	http.HandleFunc(constants.DefaultPath, handlers.DefaultHandler)
+	http.HandleFunc(constants.DEFAULT_PATH, handlers.DefaultHandler)
 	http.HandleFunc(constants.STATUS_ENDPOINT_PATH, handlers.StatusHandler(
 		getEndpoint, getTime, getWebhooks, getVersion, webhooks))
 	http.HandleFunc(constants.CURRENT_ENDPOINT_PATH, handlers.CurrentRenewablesHandler(webhooks, cache, getEndpoint))
