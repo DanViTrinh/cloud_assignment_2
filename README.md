@@ -55,8 +55,8 @@ This service is the rest countries api. Which is used for finding borders of cou
 For this project we use a NTNU internal version of the api found at the address:
 ``http://129.241.150.113:8080/``
 
-The service also relies on **Firestore** for data persistence. This database is only used
-for webhook persistence as they are the only non-third-party data that changes during runtime.
+The service also relies on **Firestore** for data persistence. This database is used
+for webhook persistence and caching of the third party api.
 
 The information on country information is stored internally as a csv file. This
 was chosen as putting the data on firebase would lead to an unnecessary load on the
@@ -227,7 +227,7 @@ This request will be answered with the id of the webhook on the server:
     "webhook_id": "somerandomstring"
 }
 ````
-if the users submits unnecessary content the server silently discards it
+If the users submits unnecessary content the server silently discards it
 
 
 To delete a webhook the user only needs to send a **DELETE** request on the form: <br />
