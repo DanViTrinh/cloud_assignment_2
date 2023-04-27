@@ -15,12 +15,15 @@ import (
 	"google.golang.org/api/option"
 )
 
+// NeighbourCountryCache is a struct for neighbour country cache
 type NeighbourCountryCache interface {
 	Get(alpha3code string) (structs.BorderCountry, error)
 	Set(borderCountry structs.BorderCountry)
 	Clear() error
 	Close() error
 }
+
+// firestoreCountryCache is a struct for firestore country cache
 type firestoreCountryCache struct {
 	firestoreClient *firestore.Client
 	ctx             context.Context
@@ -65,7 +68,7 @@ func (cache *firestoreCountryCache) Set(borderCountry structs.BorderCountry) {
 		Item:      borderCountry,
 	}
 
-	// ommits the write time
+	// omits the write-time
 	_, err := cache.firestoreClient.
 		Collection(cache.collectionName).Doc(borderCountry.Isocode).
 		Set(cache.ctx, cachedItem)
@@ -76,8 +79,8 @@ func (cache *firestoreCountryCache) Set(borderCountry structs.BorderCountry) {
 
 }
 
-// Clear clears the collection of the current cached borders
-// it is mainly used for testing and cleanup
+// Clear clears the collection of the current cached borders.
+// It is mainly used for testing and cleanup
 func (cache *firestoreCountryCache) Clear() error {
 
 	iter := cache.firestoreClient.Collection(cache.collectionName).Documents(cache.ctx)
@@ -98,10 +101,13 @@ func (cache *firestoreCountryCache) Clear() error {
 	return nil
 }
 
+// Close closes the firestore country cache
 func (cache *firestoreCountryCache) Close() error {
 	return cache.firestoreClient.Close()
 }
 
+// NewCountryCache gives you a new manager for caching countries in firestore.
+// If it fails to initialize or retrieve, it returns nil with an appropriate error message.
 func NewCountryCache(authenticationFilePath, collectionName string) (NeighbourCountryCache, error) {
 	cache := firestoreCountryCache{}
 	cache.ctx = context.Background()
