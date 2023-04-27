@@ -66,14 +66,12 @@ func histHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.Webho
 		//filters for any date specifiers.
 		tmp = GetRecordsBetweenDates(&tmp, begin, end)
 
-		//TODO CHECK IF ERROR HANDLING OF THIS IS NECESSARY
 		go webhooks.InvokeCountryEvent(countryStr)
 		//Put output into output array
 		for _, v := range tmp {
 			output = append(output, v)
 		}
 	} else {
-		//TODO maybe add invocations for all countries here or something idk
 		for _, v := range CalculateAverageForEach(&countriesData, begin, end) {
 			output = append(output, v)
 		}
