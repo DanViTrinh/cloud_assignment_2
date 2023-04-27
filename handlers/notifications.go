@@ -66,7 +66,9 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 
 	if err != nil {
 		log.Println("An error occurred when getting event query: ", err.Error())
-		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+		http.Error(w, http.StatusText(http.StatusBadRequest)+". Invalid query type. Try "+
+			constants.EVENT_QUERY+"="+constants.COUNTRY_EVENT+" or "+constants.COUNTRY_CACHE+
+			"="+constants.ENDPOINT_EVENT, http.StatusBadRequest)
 		return
 	}
 	webhook.Event = event
@@ -224,7 +226,9 @@ func getWebhooks(w http.ResponseWriter, r *http.Request,
 	query, err := getEventQuery(r)
 	if err != nil {
 		log.Println("Error with getting the event query: ", err)
-		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+		http.Error(w, http.StatusText(http.StatusBadRequest)+". Invalid query type. Try "+
+			constants.EVENT_QUERY+"="+constants.COUNTRY_EVENT+" or "+constants.COUNTRY_CACHE+
+			"="+constants.ENDPOINT_EVENT, http.StatusBadRequest)
 		return
 	}
 
