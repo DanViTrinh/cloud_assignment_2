@@ -51,7 +51,7 @@ func main() {
 	}
 
 	// Initialises firestore cache
-	cache, err := utils.GetCountryCache(firestoreAuthenticationFile, constants.COUNTRY_CACHE)
+	cache, err := utils.NewCountryCache(firestoreAuthenticationFile, constants.COUNTRY_CACHE)
 
 	// closes cache
 	defer func() {
