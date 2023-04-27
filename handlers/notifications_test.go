@@ -65,7 +65,7 @@ func Test_HttpNotificationsGet(t *testing.T) {
 	}()
 
 	// Retrieves server response from get request
-	res, err := client.Get(server.URL + NOTIFICATIONS_ENDPOINT_PATH + "/" + webhookId)
+	res, err := client.Get(server.URL + constants.NOTIFICATIONS_ENDPOINT_PATH + "/" + webhookId)
 	if err != nil {
 		t.Fatal("Get request to URL failed:", err.Error())
 	}
@@ -104,7 +104,7 @@ func Test_HttpNotificationsGet(t *testing.T) {
 	}
 }
 
-// todo maybe add more cases here
+//todo maybe add more cases here
 func Test_registerWebhook(t *testing.T) {
 	// Initialize real webhooks manager
 	webhooks, err := utils.NewWebhookManager("../"+
@@ -133,14 +133,13 @@ func Test_registerWebhook(t *testing.T) {
 	}{
 		{name: "Basic test",
 			args: arg{
-				url:         server.URL + NOTIFICATIONS_ENDPOINT_PATH,
+				url:         server.URL + constants.NOTIFICATIONS_ENDPOINT_PATH,
 				contenttype: "application/json",
 				webhook: structs.StoredWebhook{
 					Url:          "something.something",
 					Country:      "NOR",
 					Calls:        1,
 					CurrentCalls: 0,
-					Event:        constants.COUNTRY_EVENT,
 				},
 			},
 			want: structs.DisplayedWebhook{
@@ -148,7 +147,6 @@ func Test_registerWebhook(t *testing.T) {
 				Url:       "something.something",
 				Country:   "NOR",
 				Calls:     1,
-				Event:     constants.COUNTRY_EVENT,
 			}},
 	}
 	//runs the test case
@@ -225,9 +223,9 @@ func Test_HttpNotificationsRemove(t *testing.T) {
 		t.Fatal(err.Error())
 	}
 	//send the delete request to the server for the added webhook
-	log.Println(server.URL + NOTIFICATIONS_ENDPOINT_PATH + "/" + id)
+	log.Println(server.URL + constants.NOTIFICATIONS_ENDPOINT_PATH + "/" + id)
 
-	request, err := http.NewRequest("DELETE", server.URL+NOTIFICATIONS_ENDPOINT_PATH+"/"+id,
+	request, err := http.NewRequest("DELETE", server.URL+constants.NOTIFICATIONS_ENDPOINT_PATH+"/"+id,
 		nil)
 
 	if err != nil {

@@ -30,6 +30,7 @@ type WebhookManager interface {
 	Add(webhook structs.StoredWebhook) (string, error)
 	Get(eventType, id string) (structs.DisplayedWebhook, error, bool)
 	GetAll(eventType string) ([]structs.DisplayedWebhook, error)
+	DeleteCollection() error
 	Close() error
 	Remove(id string) error
 	InvokeCountryEvent(country string)
@@ -92,23 +93,30 @@ func (webhooks *firestoreWebhooks) Get(eventType, id string) (structs.DisplayedW
 		return structs.DisplayedWebhook{}, err, true
 	}
 
-	m := doc.Data()
+	var storedWebhook structs.StoredWebhook
+	err = doc.DataTo(&storedWebhook)
 
-	var webhook structs.DisplayedWebhook
-	webhook.WebHookId = doc.Ref.ID
-
-	err = convertMapToStruct(m, &webhook)
 	if err != nil {
-		return structs.DisplayedWebhook{},
-			fmt.Errorf("failed to convert webhook map to struct: %v", err),
-			true
+		return structs.DisplayedWebhook{}, errors.New("error using function DataTo()"), true
 	}
 
-	if !strings.EqualFold(webhook.Event, eventType) {
-		return structs.DisplayedWebhook{}, errors.New("could not find the webhook"), false
+	if !strings.EqualFold(storedWebhook.Event, eventType) {
+		return structs.DisplayedWebhook{}, errors.New("could not find the webhook"), true
 	}
 
-	return webhook, nil, true
+	marshalledStoredWebhook, err := json.Marshal(storedWebhook)
+	if err != nil {
+		return structs.DisplayedWebhook{}, errors.New("error using marshal"), true
+	}
+
+	var displayedWebhook structs.DisplayedWebhook
+
+	err = json.Unmarshal(marshalledStoredWebhook, &displayedWebhook)
+	if err != nil {
+		return structs.DisplayedWebhook{}, errors.New("error using unmarshal"), true
+	}
+	displayedWebhook.WebHookId = doc.Ref.ID
+	return displayedWebhook, nil, true
 }
 
 // GetAll webhooks in collection in the DisplayedWebhook format.
@@ -149,22 +157,52 @@ func (webhooks *firestoreWebhooks) GetAll(eventType string) ([]structs.Displayed
 				fmt.Errorf("failed to connect to firestore or iterate through collection: %v", err)
 		}
 
-		m := doc.Data()
-		var webhook structs.DisplayedWebhook
-		webhook.WebHookId = doc.Ref.ID
+		var storedWebhook structs.StoredWebhook
+		err = doc.DataTo(&storedWebhook)
 
-		// TODO: use doc.DataTo instead
-		err = convertMapToStruct(m, &webhook)
 		if err != nil {
-			return nil,
-				fmt.Errorf("failed to convert webhook map to struct: %v", err)
+			return []structs.DisplayedWebhook{}, errors.New("error using function DataTo()")
 		}
-		if strings.EqualFold(webhook.Event, eventType) {
-			foundWebhooks = append(foundWebhooks, webhook)
+
+		if strings.EqualFold(storedWebhook.Event, eventType) {
+			marshalledStoredWebhook, err := json.Marshal(storedWebhook)
+			if err != nil {
+				return []structs.DisplayedWebhook{}, errors.New("error using marshal")
+			}
+
+			var displayedWebhook structs.DisplayedWebhook
+
+			err = json.Unmarshal(marshalledStoredWebhook, &displayedWebhook)
+			if err != nil {
+				return []structs.DisplayedWebhook{}, errors.New("error using unmarshal")
+			}
+			displayedWebhook.WebHookId = doc.Ref.ID
+
+			foundWebhooks = append(foundWebhooks, displayedWebhook)
 		}
 	}
-
 	return foundWebhooks, nil
+}
+
+//DeleteCollection clears the collection of the current firestoreWebhooks manager
+//it is mainly used for testing and cleanup
+func (webhooks *firestoreWebhooks) DeleteCollection() error {
+	iter := webhooks.fireStoreClient.Collection(webhooks.collectionName).Documents(webhooks.ctx)
+	bulkdeleter := webhooks.fireStoreClient.BulkWriter(webhooks.ctx)
+	for {
+		doc, err := iter.Next()
+
+		if err == iterator.Done {
+			break
+		}
+		_, err = bulkdeleter.Delete(doc.Ref)
+		if err != nil {
+			return err
+		}
+
+	}
+	bulkdeleter.Flush()
+	return nil
 }
 
 // Close the firestore client
@@ -213,7 +251,6 @@ func (webhooks *firestoreWebhooks) InvokeCountryEvent(country string) {
 		err = doc.DataTo(&webhook)
 		if err != nil {
 			log.Printf("failed to convert webhook to struct: %v", err)
-			return
 		}
 
 		if strings.EqualFold(webhook.Country, country) || len(webhook.Country) == 0 {
@@ -223,17 +260,13 @@ func (webhooks *firestoreWebhooks) InvokeCountryEvent(country string) {
 					Path: "CurrentCalls", Value: webhook.CurrentCalls + 1}})
 			if err != nil {
 				log.Printf("failed to update webhook: %v", err)
-				return
 			}
 
 			if webhook.Calls < 1 {
 				log.Printf("invalid webhook calls field."+
 					"Value should be nonzero positive, but %d was found.",
 					webhook.Calls)
-				return
-			}
-
-			if (webhook.CurrentCalls+1)%webhook.Calls == 0 {
+			} else if (webhook.CurrentCalls+1)%webhook.Calls == 0 {
 				// Trigger webhook
 				responseStruct := struct {
 					Webhook_id string `json:"webhook_id"`
@@ -246,8 +279,8 @@ func (webhooks *firestoreWebhooks) InvokeCountryEvent(country string) {
 				}
 
 				go triggerWebhook(webhook.Url, "application/json", responseStruct)
-			}
 
+			}
 		}
 
 	}
@@ -281,7 +314,6 @@ func (webhooks *firestoreWebhooks) InvokeEndpointEvent() {
 		err = doc.DataTo(&webhook)
 		if err != nil {
 			log.Printf("failed to convert webhook to struct: %v", err)
-			return
 		}
 
 		if strings.EqualFold(constants.COUNTRY_EVENT, webhook.Event) && len(webhook.Country) == 0 {
@@ -290,17 +322,13 @@ func (webhooks *firestoreWebhooks) InvokeEndpointEvent() {
 					Path: "CurrentCalls", Value: webhook.CurrentCalls + 1}})
 			if err != nil {
 				log.Printf("failed to update webhook: %v", err)
-				return
 			}
 
 			if webhook.Calls < 1 {
 				log.Printf("invalid webhook calls field."+
 					"Value should be nonzero positive, but %d was found.",
 					webhook.Calls)
-				return
-			}
-
-			if (webhook.CurrentCalls+1)%webhook.Calls == 0 {
+			} else if (webhook.CurrentCalls+1)%webhook.Calls == 0 {
 				// Trigger webhook
 				responseStruct := struct {
 					Webhook_id string `json:"webhook_id"`

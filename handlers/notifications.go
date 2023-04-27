@@ -101,16 +101,6 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 		return
 	}
 
-	// check if event is given
-	if len(webhook.Event) == 0 {
-		errorMsg := "no event is given, either a " +
-			constants.COUNTRY_EVENT + " or a " + constants.COUNTRY_CACHE +
-			" should be placed in field event."
-		log.Println(errorMsg)
-		http.Error(w, errorMsg, http.StatusBadRequest)
-		return
-	}
-
 	// Turn country code to uppercase
 	webhook.Country = strings.ToUpper(webhook.Country)
 
@@ -222,8 +212,12 @@ func getWebhooks(w http.ResponseWriter, r *http.Request,
 	url := r.URL.String()
 	urlSplit := strings.Split(url, "/")
 	id := ""
+	//Checks both length and that it does not start with '?' as that
+	//will indicate a query, not an id
 	if len(urlSplit) > 4 {
-		id = urlSplit[4]
+		if urlSplit[4] != "" && strings.Compare(string(urlSplit[4][0]), "?") != 0 {
+			id = urlSplit[4]
+		}
 	}
 
 	query, err := getEventQuery(r)
@@ -250,6 +244,7 @@ func getWebhooks(w http.ResponseWriter, r *http.Request,
 		webhooksFound, err = webhooks.GetAll(query)
 		if err != nil {
 			log.Println(err)
+			return
 		}
 	}
 

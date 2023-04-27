@@ -27,7 +27,7 @@ func main() {
 		return handlers.GetTime()
 	}
 	getVersion := func() string {
-		return handlers.VERSION_NUMBER
+		return constants.VERSION_NUMBER
 	}
 
 	// Initialises firestore database for webhooks
@@ -58,14 +58,15 @@ func main() {
 	}
 
 	//The handlers used in this application
-	http.HandleFunc(handlers.STATUS_ENDPOINT_PATH, handlers.StatusHandler(
+	http.HandleFunc(constants.DefaultPath, handlers.DefaultHandler)
+	http.HandleFunc(constants.STATUS_ENDPOINT_PATH, handlers.StatusHandler(
 		getEndpoint, getTime, getWebhooks, getVersion, webhooks))
-	http.HandleFunc(handlers.CURRENT_ENDPOINT_PATH, handlers.CurrentRenewablesHandler(webhooks, cache, getEndpoint))
-	http.HandleFunc(handlers.HISTORY_ENDPOINT_PATH, handlers.HistoryRenewablesHandler(webhooks))
+	http.HandleFunc(constants.CURRENT_ENDPOINT_PATH, handlers.CurrentRenewablesHandler(webhooks, cache, getEndpoint))
+	http.HandleFunc(constants.HISTORY_ENDPOINT_PATH, handlers.HistoryRenewablesHandler(webhooks))
 
-	http.HandleFunc(handlers.NOTIFICATIONS_ENDPOINT_PATH,
+	http.HandleFunc(constants.NOTIFICATIONS_ENDPOINT_PATH,
 		handlers.NotificationHandler(webhooks))
-	http.HandleFunc(handlers.NOTIFICATIONS_ENDPOINT_PATH+"/",
+	http.HandleFunc(constants.NOTIFICATIONS_ENDPOINT_PATH+"/",
 		handlers.NotificationHandler(webhooks))
 
 	log.Println("Server starts on port " + port)

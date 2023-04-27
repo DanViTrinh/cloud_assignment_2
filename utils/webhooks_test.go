@@ -4,13 +4,15 @@ import (
 	"assignment2/constants"
 	"assignment2/structs"
 	"encoding/json"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"log"
 	"net/http"
 	"net/http/httptest"
+	"sort"
 	"testing"
 	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // Test for webhook adding and getting. Also relies on remove to clean up after itself.
@@ -72,8 +74,8 @@ func Test_fireStoreStorage_get_absent(t *testing.T) {
 	}
 }
 
-//Test_invocations test if a webhook will be triggered and notify the client
-//after a certain amount of calls
+// Test_invocations test if a webhook will be triggered and notify the client
+// after a certain amount of calls
 func Test_invocations(t *testing.T) {
 	response := &struct {
 		Webhook_id string `json:"webhook_id"`
@@ -107,7 +109,7 @@ func Test_invocations(t *testing.T) {
 	}(webhooks, id)
 	//todo should maybe use another function than time.sleep
 	//give the database some time to add the webhook
-	time.Sleep(50 * time.Millisecond)
+	time.Sleep(200 * time.Millisecond)
 	//invoke the country and check if a response gets sent
 	webhooks.InvokeCountryEvent(webhook.Country)
 	if response.Calls != 0 {
@@ -115,13 +117,13 @@ func Test_invocations(t *testing.T) {
 	}
 	webhooks.InvokeCountryEvent(webhook.Country)
 	if response.Calls != 2 {
-		t.Fatalf("Calls should be 2 after one call was %v", response)
+		t.Fatalf("Calls should be 2 after two call was %v", response)
 	}
 
 }
 
-//mockWebhookClient is a function that takes a pointer to a struct and returns a function
-//that accepts http posts and decodes them to the struct passed inn
+// mockWebhookClient is a function that takes a pointer to a struct and returns a function
+// that accepts http posts and decodes them to the struct passed inn
 func mockWebhookClient(output interface{}) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
@@ -133,5 +135,65 @@ func mockWebhookClient(output interface{}) func(w http.ResponseWriter, r *http.R
 			log.Println(err.Error())
 			return
 		}
+	}
+}
+
+//Test_deleteALl_and_getALL tests the deleteALl and getALL functions at the same time
+//this is done as the testing of one relies on the other. If this test fails there
+//may be records in the test database that need to manually removed.
+func Test_deleteALl_and_getALL(t *testing.T) {
+	webhooks, err := NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
+	if err != nil {
+		t.Fatalf(err.Error())
+	}
+	//purge the collection
+	err = webhooks.DeleteCollection()
+	if err != nil {
+		t.Fatalf(err.Error())
+	}
+	got, err := webhooks.GetAll()
+	if err != nil {
+		t.Fatalf(err.Error())
+	}
+	if len(got) != 0 {
+		t.Fatalf("Expected 0 records after database purge was: %v", len(got))
+	}
+	//define three test webhooks
+	testcase := []structs.StoredWebhook{
+		{Url: "test1.com", Country: "nor", Calls: 1, CurrentCalls: 0, Event: "idk"},
+		{Url: "test2.com", Country: "nor", Calls: 1, CurrentCalls: 0, Event: "idk"},
+		{Url: "test3.com", Country: "nor", Calls: 1, CurrentCalls: 0, Event: "idk"},
+	}
+	//add the testcases
+	for _, v := range testcase {
+		_, err = webhooks.Add(v)
+		if err != nil {
+			t.Fatalf(err.Error())
+		}
+	}
+	//get the data from the database
+	got, err = webhooks.GetAll()
+	if err != nil {
+		t.Fatalf(err.Error())
+	}
+	if len(got) != len(testcase) {
+		t.Fatalf("Did not get the same amount of webhooks as registered, was %v, expected %v", len(got), len(testcase))
+	}
+	sort.Slice(got, func(i, j int) bool { return got[i].Url < got[j].Url })
+	for i := range got {
+		if got[i].Url != testcase[i].Url || got[i].Country != testcase[i].Country {
+			t.Fatalf("error on get all was: %v \n expected:%v", got, testcase)
+		}
+	}
+	err = webhooks.DeleteCollection()
+	if err != nil {
+		t.Fatalf(err.Error())
+	}
+	got, err = webhooks.GetAll()
+	if err != nil {
+		t.Fatalf(err.Error())
+	}
+	if len(got) != 0 {
+		t.Fatalf("Failed to delete all records was: %v expected: 0", len(got))
 	}
 }
