@@ -55,8 +55,8 @@ This service is the rest countries api. Which is used for finding borders of cou
 For this project we use a NTNU internal version of the api found at the address:
 ``http://129.241.150.113:8080/``
 
-The service also relies on **Firestore** for data persistence. This database is only used
-for webhook persistence as they are the only non-third-party data that changes during runtime.
+The service also relies on **Firestore** for data persistence. This database is used
+for webhook persistence and caching of the third party api.
 
 The country information is stored internally as a csv file. This
 was chosen as putting the data on firebase would lead to an unnecessary load on the
@@ -64,7 +64,8 @@ firebase storage. In addition, the file is relatively lightweight so bundling wi
 the project has a low weight cost.
 
 ## 4. Endpoints
-This section will give an introduction into what the endpoints do and how to use them
+This section will give an introduction into what the endpoints do and how to use them.
+If nothing is found for a request an empty array is returned.
 #### Current renewables
 Current renewables is an endpoint that serves to give the user the "current" status of renewable energy
 in a given country. Current is defined as the most recent entries into the dataset, which is currently 2021.
@@ -197,8 +198,8 @@ status of the services and the amount of webhooks that are up.
 
 #### Notification 
 There are two available webhook events, Country and Endpoint. The country event is triggered each time
-a country is invoked. The endpoint event is triggered when the endpoints in
-the service is invoked. The country can be registered only with the alpha-3 code. 
+a country is invoked. The endpoint event is triggered on when the endpoints in
+the service is invoked. The country can be registered on alpha-3 code. 
 
 The notification endpoint serves the purpose of allowing users to register webhooks 
 to get notifications when endpoints are called. The endpoint also allows users to delete
