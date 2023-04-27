@@ -227,6 +227,9 @@ This request will be answered with the id of the webhook on the server:
     "webhook_id": "somerandomstring"
 }
 ````
+if the users submits unnecessary content the server silently discards it
+
+
 To delete a webhook the user only needs to send a **DELETE** request on the form: <br />
 **energy/v1/notifications/{id}"**
 
