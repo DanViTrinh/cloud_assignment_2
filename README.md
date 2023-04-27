@@ -10,7 +10,7 @@
     - [Notification](#notification)
 - [5. Caching](#5-caching)
 - [6. Testing](#6-testing)
-- [7. Edge cases](#7-edge-cases)
+  - [7. Edge cases](#7-edge-cases)
 
 
 <a name="intro"></a>
@@ -64,7 +64,8 @@ firebase storage. In addition, the file is relatively lightweight so bundling wi
 the project has a low weight cost.
 
 ## 4. Endpoints
-This section will give an introduction into what the endpoints do and how to use them
+This section will give an introduction into what the endpoints do and how to use them.
+If nothing is found for a request an empty array is returned.
 #### Current renewables
 Current renewables is an endpoint that serves to give the user the "current" status of renewable energy
 in a given country. Current is defined as the most recent entries into the dataset, which is currently 2021.
