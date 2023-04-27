@@ -71,6 +71,11 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 	}
 	webhook.Event = event
 
+	// Remove country field if event is not country
+	if webhook.Event != constants.COUNTRY_EVENT {
+		webhook.Country = ""
+	}
+
 	// check if the correct struct is given
 
 	// check if the right amount of calls is given
