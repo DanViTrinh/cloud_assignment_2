@@ -77,6 +77,10 @@ func Test_Status(t *testing.T) {
 			status := structs.Status{}
 			err = json.NewDecoder(resp.Body).Decode(&status)
 
+			if err != nil {
+				t.Fatalf("failed to decode response into status: %v", err)
+			}
+
 			if !reflect.DeepEqual(status, tt.want) {
 				t.Errorf("StatusHandler() = %v, want %v", status, tt.want)
 			}
