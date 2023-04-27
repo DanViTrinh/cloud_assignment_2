@@ -61,28 +61,28 @@ func Test_Status(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			server := httptest.NewServer(http.HandlerFunc(StatusHandler(
+			testServer := httptest.NewServer(http.HandlerFunc(StatusHandler(
 				tt.args.countryAPIStatus, tt.args.time, tt.args.numberOfWebhooks, tt.args.versionNumber, webhooks)))
 
-			defer server.Close()
+			defer testServer.Close()
 
 			client := http.Client{}
 
-			resp, err := client.Get(server.URL)
+			resp, err := client.Get(testServer.URL)
 
 			if err != nil {
 				t.Fatal("Get request to URL failed:", err.Error())
 			}
 
-			status := structs.Status{}
-			err = json.NewDecoder(resp.Body).Decode(&status)
+			statusStruct := structs.Status{}
+			err = json.NewDecoder(resp.Body).Decode(&statusStruct)
 
 			if err != nil {
-				t.Fatalf("failed to decode response into status: %v", err)
+				t.Fatalf("failed to decode response into statusStruct: %v", err)
 			}
 
-			if !reflect.DeepEqual(status, tt.want) {
-				t.Errorf("StatusHandler() = %v, want %v", status, tt.want)
+			if !reflect.DeepEqual(statusStruct, tt.want) {
+				t.Errorf("StatusHandler() = %v, want %v", statusStruct, tt.want)
 			}
 		})
 	}
