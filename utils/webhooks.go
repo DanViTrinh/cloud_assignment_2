@@ -25,7 +25,7 @@ import (
 // TODO: move consts out
 // const collectionName = "webhooks"
 
-// Unified way of accessing webhooks
+// WebhookManager provides a unified way of accessing webhooks
 type WebhookManager interface {
 	Add(webhook structs.StoredWebhook) (string, error)
 	Get(eventType, id string) (structs.DisplayedWebhook, error, bool)
@@ -49,7 +49,7 @@ type firestoreWebhooks struct {
 // Add a webhook to firestoreStorage, returns the id if successful.
 // Empty string and error if the operation was not successful.
 func (webhooks *firestoreWebhooks) Add(webhook structs.StoredWebhook) (string, error) {
-	// omits the write time
+	// omits the write-time
 	id, _, err := webhooks.fireStoreClient.Collection(webhooks.collectionName).
 		Add(webhooks.ctx, webhook)
 	if err != nil {
@@ -142,7 +142,7 @@ func (webhooks *firestoreWebhooks) GetAll(eventType string) ([]structs.Displayed
 	iter := webhooks.fireStoreClient.Collection(webhooks.collectionName).Documents(webhooks.ctx)
 	defer iter.Stop()
 
-	foundWebhooks := []structs.DisplayedWebhook{}
+	var foundWebhooks []structs.DisplayedWebhook
 
 	/// loop through everything in collection
 	for {
@@ -189,20 +189,20 @@ func (webhooks *firestoreWebhooks) GetAll(eventType string) ([]structs.Displayed
 // it is mainly used for testing and cleanup
 func (webhooks *firestoreWebhooks) DeleteCollection() error {
 	iter := webhooks.fireStoreClient.Collection(webhooks.collectionName).Documents(webhooks.ctx)
-	bulkdeleter := webhooks.fireStoreClient.BulkWriter(webhooks.ctx)
+	bulkDeleter := webhooks.fireStoreClient.BulkWriter(webhooks.ctx)
 	for {
 		doc, err := iter.Next()
 
 		if err == iterator.Done {
 			break
 		}
-		_, err = bulkdeleter.Delete(doc.Ref)
+		_, err = bulkDeleter.Delete(doc.Ref)
 		if err != nil {
 			return err
 		}
 
 	}
-	bulkdeleter.Flush()
+	bulkDeleter.Flush()
 	return nil
 }
 
@@ -254,7 +254,7 @@ func (webhooks *firestoreWebhooks) InvokeCountryEvent(country string) {
 			log.Printf("failed to convert webhook to struct: %v", err)
 		}
 
-		if strings.EqualFold(webhook.Country, country) || len(webhook.Country) == 0 {
+		if (strings.EqualFold(webhook.Country, country) || len(webhook.Country) == 0) && webhook.Event == constants.COUNTRY_EVENT {
 
 			_, err := doc.Ref.Update(webhooks.ctx,
 				[]firestore.Update{{
@@ -288,7 +288,7 @@ func (webhooks *firestoreWebhooks) InvokeCountryEvent(country string) {
 }
 
 // InvokeEndpointEvent
-// Invokes a webhook event. The method should be called every time a endpoint
+// Invokes a webhook event. The method should be called every time an endpoint
 // is called upon. The method will increment the current calls value
 // in the firestore.
 func (webhooks *firestoreWebhooks) InvokeEndpointEvent() {
@@ -375,8 +375,8 @@ func (webhooks *firestoreWebhooks) Status() int {
 //todo This might want to be changed later as it can be expensive to read every document just to count them.
 //todo alternative solutions: store a counter in the database
 
-// CountWebhooks is a method that counts the amount of webhooks in the collection. it does this by counting the amount
-// of Documents
+// CountWebHooks is a method that counts the amount of webhooks in the collection.
+// it does this by counting the amount of Documents.
 func (webhooks *firestoreWebhooks) CountWebHooks() (int, error) {
 	iter := webhooks.fireStoreClient.Collection(webhooks.collectionName).Documents(webhooks.ctx)
 	defer iter.Stop()
@@ -396,9 +396,8 @@ func (webhooks *firestoreWebhooks) CountWebHooks() (int, error) {
 
 }
 
-// Tries to make a new connection to the firestore with credential file and
-// returns WebhooksStorage pointer if successful.
-// error is returned otherwise.
+// NewWebhookManager tries to make a new connection to the firestore with credential file and
+// returns WebhooksStorage pointer if successful. An error is returned otherwise.
 func NewWebhookManager(authenticationFilePath, collectionName string) (WebhookManager, error) {
 
 	storage := firestoreWebhooks{}

@@ -1,13 +1,15 @@
 TODO: add stuff
 ##Table of contents
-1. [ Introduction ](#1-introduction)
-2. [ How to build. ](#2-how-to-build)
-3. [Dependencies](#3-dependencies)
-4. [Endpoints ](#4-endpoints)
-   1. [current Renewable](#current-renewables)
-   2. [history Renewables](#history-renewables)
-   3. [status](#status)
-5. [Testing](#5-testing)
+- [1. Introduction](#1-introduction)
+- [2. How to build](#2-how-to-build)
+- [3. Dependencies](#3-dependencies)
+- [4. Endpoints](#4-endpoints)
+    - [Current renewables](#current-renewables)
+    - [History renewables](#history-renewables)
+    - [Status](#status)
+    - [Notification](#notification)
+- [5. Testing](#5-testing)
+  - [Edge cases](#edge-cases)
 
 
 <a name="intro"></a>
@@ -38,6 +40,11 @@ Rebuild and run docker in the background:
 sudo docker compose build
 sudo docker compose up -d
 ```
+
+To run the application you also need to run a firestore database in the background.
+The authentication file needs to be named ```firestoreauth.json```. The file needs to be put in a
+folder like this ```authentication/firestoreauth.json``` from the root directory.
+
 The application will now run on port 8080
 <a name="endpoint"></a>
 
@@ -106,6 +113,10 @@ which gives the following response: <br />
    }
 ]
 ````
+//TODO
+If a country is not in the dataset it will not be returned even if its neighbours are.
+In other words a query with ``neighbours=true`` on a country not in the dataset, will only
+return the neighbour countries
 #### History renewables
 History renewables is an endpoint that enables queries of a country's historic renewable status.
 The endpoint can be given requests for specific countries or for the average of all countries. <br />
@@ -158,6 +169,13 @@ If no country is specified the method returns the average for all countries in t
     ...
 ]
 ````
+The endpoint also supports a range of different queries.
+``begin`` and ``end`` can be used to specify timeframes for history, for average countries
+this will restrict where the average is calculated. these can be used together or separated
+``?begin=year&end=year`` if a country that is in the dataset does not have an entry in this
+time slice the renewable result will be:``"percentage": -1`` signaling no data.
+
+The output can also be sorted by value by using ```sortByValue={bool}```
 #### Status
 Status is an endpoint that enables queries on the availability of all individual
 services the server depends on. 
@@ -178,9 +196,21 @@ The status codes and the amount of webhooks can change depending on the
 status of the services and the amount of webhooks that are up.
 
 #### Notification 
+There are two available webhook events, Country and Endpoint. The country event is triggered each time
+a country is invoked. The endpoint event is triggered on when the endpoints in
+the service is invoked.
+
 The notification endpoint serves the purpose of allowing users to register webhooks 
 to get notifications when endpoints are called. The endpoint also allows users to delete
-webhooks and request info for a given webhook
+webhooks and request info for a given webhook. The event type can be specified
+in optional parameter eventType. If no event type is given the country event will be assumed.
+
+For example to specify that you want to use the event type endpoint.
+<br>**energy/v1/notifications?eventType=endpoint**</br>
+The body will be identical except that country can be omitted.
+Note that for GET and POST the evenType has to be specified if endpoint event is wanted.
+This is not needed for DELETE.
+
 
 To create a new webhook the user needs to send a **POST** request with a json object of the form:
 
@@ -232,4 +262,18 @@ predetermined data for a given http request url.
 Because the firestore database is not considered a third party this service is not stubbed.
 To separate test calls from real calls we use test collections in the database for our service.
 These test collections are utilized by passing in the database handler with a different collection
-into the functions during tests.
+into the functions during tests. For certain tests that are sensitive to the fire base state, a randomized
+collection is used which is torn down afterwards
+### Edge cases
+
+Since we use a third-party library to find countries neighbours, even if we don't have the country in
+our dataset, there are certain "invalid" queries that goes through. 
+
+An example of this is querying on ```ger``` which is not a valid name nor iso code
+but the rest countries api still returns results for germany for this. This also gives
+the api the property that e.g. germany will be found for the search ``ger`` only if 
+``neighbours=true``
+
+There are some tests that rely on the firestore updating. These test integrate a
+built-in delay to give the messages time to arrive. They have a generous delay, 
+but they might fail in extreme circumstances even if the code is correct

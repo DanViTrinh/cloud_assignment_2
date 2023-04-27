@@ -41,12 +41,14 @@ func (c CountryInfoAverage) GetRenewable() float64 {
 	return c.Renewable
 }
 
+// BorderCountry is a struct that represents a country's necessary information from the restcountries API.
 type BorderCountry struct {
 	Name    Name     `json:"name"`
 	Borders []string `json:"borders"`
 	Isocode string   `json:"cca3"`
 }
 
+// Name is a struct used for the purpose of finding the name of the country in the restcountries API.
 type Name struct {
 	Name string `json:"common"`
 }

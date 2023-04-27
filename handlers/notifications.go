@@ -17,16 +17,18 @@ import (
 //TODO: clean up documentation
 
 // NotificationHandler Handler for registering and viewing webhooks
-// Returns a handler function.
-// Used for passing down webhookStorage
+// Returns a handler function. Used for passing down webhookStorage
 func NotificationHandler(webhooks utils.WebhookManager) func(http.ResponseWriter, *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
+			webhooks.InvokeEndpointEvent()
 			getWebhooks(w, r, webhooks)
 		case http.MethodPost:
+			webhooks.InvokeEndpointEvent()
 			registerWebhook(w, r, webhooks)
 		case http.MethodDelete:
+			webhooks.InvokeEndpointEvent()
 			deleteWebhook(w, r, webhooks)
 		default:
 			log.Println("No implementation for method " + r.Method)
@@ -36,9 +38,8 @@ func NotificationHandler(webhooks utils.WebhookManager) func(http.ResponseWriter
 	}
 }
 
-// Register a webhook only works on post requests.
-// Registers a webhook from post body. The webhook id will then be displayed
-// to user.
+// registerWebhook registers a webhook that only works on post requests.
+// Registers the webhook from post body. The webhook id will then be displayed to the user.
 func registerWebhook(w http.ResponseWriter, r *http.Request,
 	webhooks utils.WebhookManager) {
 
@@ -174,45 +175,11 @@ func deleteWebhook(w http.ResponseWriter, r *http.Request, webhooks utils.Webhoo
 	w.WriteHeader(http.StatusOK)
 }
 
+// getWebhooks
+// Gets the webhooks registered in firebase
 // Displays registered webhook or webhooks.
 // Displays specific webhook if id is given in url path.
 // Plural if no id is given in path.
-//
-// Request
-//
-//	Method: GET
-//	Path: /energy/v1/notifications/{id} or Path: /energy/v1/notifications/
-//
-// Example response:
-//
-//	{
-//	"webhook_id": "OIdksUDwveiwe",
-//	"url": "https://localhost:8080/client/",
-//	"country": "NOR",
-//	"calls": 5
-//	}
-//
-// Example response for plural:
-// [
-//
-//	{
-//	   "webhook_id": "OIdksUDwveiwe",
-//	   "url": "https://localhost:8080/client/",
-//	   "country": "NOR",
-//	   "calls": 5
-//	},
-//	{
-//	   "webhook_id": "DiSoisivucios",
-//	   "url": "https://localhost:8081/anotherClient/",
-//	   "country": "SWE",
-//	   "calls": 2
-//	},
-//	...
-//
-// ]
-
-// getWebhooks
-// Gets the webhooks registered in firebase
 func getWebhooks(w http.ResponseWriter, r *http.Request,
 	webhooks utils.WebhookManager) {
 	w.Header().Add("content-type", "application/json")
