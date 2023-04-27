@@ -1,5 +1,5 @@
-TODO: add stuff
-##Table of contents
+## Table of contents
+- [Table of contents](#table-of-contents)
 - [1. Introduction](#1-introduction)
 - [2. How to build](#2-how-to-build)
 - [3. Dependencies](#3-dependencies)
