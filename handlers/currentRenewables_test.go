@@ -34,8 +34,8 @@ func TestCurrentRenewablesHandler(t *testing.T) {
 	if err != nil {
 		t.Fatal(err.Error())
 	}
-	server := httptest.NewServer(http.HandlerFunc(handler(webhooks, cache, borderingCountriesNorway())))
-	defer server.Close()
+	testServer := httptest.NewServer(http.HandlerFunc(handler(webhooks, cache, borderingCountriesNorway())))
+	defer testServer.Close()
 
 	client := http.Client{}
 
@@ -51,13 +51,13 @@ func TestCurrentRenewablesHandler(t *testing.T) {
 		{
 			name: "Testing Norway's neighbours",
 			args: args{
-				server.URL + "/energy/v1/renewables/current/nor?neighbours=true",
+				testServer.URL + "/energy/v1/renewables/current/nor?neighbours=true",
 			},
 			want: caseNor,
 		}, {
 			name: "Testing Norway",
 			args: args{
-				server.URL + "/energy/v1/renewables/current/nor",
+				testServer.URL + "/energy/v1/renewables/current/nor",
 			},
 			want: norwayOnly,
 		},
@@ -399,8 +399,8 @@ func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
 		t.Fatal(err.Error())
 	}
 	handler := CurrentRenewablesHandler(webhooks, cache, utils.StubRestCountriesGet(countries))
-	server := httptest.NewServer(http.HandlerFunc(handler))
-	defer server.Close()
+	testServer := httptest.NewServer(http.HandlerFunc(handler))
+	defer testServer.Close()
 
 	tests := []struct {
 		name    string
@@ -409,17 +409,17 @@ func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
 	}{
 		{
 			name:    "Norway info",
-			request: server.URL + constants.CURRENT_ENDPOINT_PATH + "nor",
+			request: testServer.URL + constants.CURRENT_ENDPOINT_PATH + "nor",
 			want:    []structs.CountryInfo{{Name: "Norway", Code: "NOR", Year: 2021, Renewable: 71.558365}},
 		},
 		{
 			name:    "Sweden info",
-			request: server.URL + constants.CURRENT_ENDPOINT_PATH + "swe",
+			request: testServer.URL + constants.CURRENT_ENDPOINT_PATH + "swe",
 			want:    []structs.CountryInfo{{Name: "Sweden", Code: "SWE", Year: 2021, Renewable: 50.924007}},
 		},
 		{
 			name:    "norway info neighbours",
-			request: server.URL + constants.CURRENT_ENDPOINT_PATH + "nor?neighbours=true",
+			request: testServer.URL + constants.CURRENT_ENDPOINT_PATH + "nor?neighbours=true",
 			want: []structs.CountryInfo{
 				{Name: "Norway", Code: "NOR", Year: 2021, Renewable: 71.558365},
 				{Name: "Sweden", Code: "SWE", Year: 2021, Renewable: 50.924007},
