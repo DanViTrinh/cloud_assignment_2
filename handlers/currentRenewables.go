@@ -105,10 +105,10 @@ func searchForBorderingCountriesAPI(country string, w http.ResponseWriter,
 		borderingCountries = append(borderingCountries, searchedCountry)
 		for _, neighbour := range countries.Borders {
 			var neighbourInfo []structs.BorderCountry
-			country, err := cache.Get(neighbour)
-			//If the country is found in the cache, add it to the array
+			localCountry, err := cache.Get(neighbour)
+			//If the localCountry is found in the cache, add it to the array
 			if err == nil {
-				neighbourInfo = append(neighbourInfo, country)
+				neighbourInfo = append(neighbourInfo, localCountry)
 			} else {
 				urlCountry := constants.REST_COUNTRIES_PATH_ALPHA + neighbour
 				get, err := httpGet(urlCountry)
@@ -219,11 +219,11 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request, webhook
 		log.Printf("Error when trying to find the max year in the CSV file: %v", err)
 		return
 	}
-	if userSearchCountry == "" && showNeighbourStats == false {
+	if userSearchCountry == "" && !showNeighbourStats {
 		countryInfo = SearchForAllCountriesCSV(maxYear, "")
-	} else if userSearchCountry != "" && showNeighbourStats == false {
+	} else if userSearchCountry != "" && !showNeighbourStats {
 		countryInfo = SearchForAllCountriesCSV(maxYear, userSearchCountry)
-	} else if showNeighbourStats == true {
+	} else if showNeighbourStats {
 		countryInfo = borderingCountriesInfoCSV(userSearchCountry, maxYear, w, httpGet, cache)
 	}
 	for _, countries := range countryInfo {

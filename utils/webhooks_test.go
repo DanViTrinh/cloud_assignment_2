@@ -4,14 +4,15 @@ import (
 	"assignment2/constants"
 	"assignment2/structs"
 	"encoding/json"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"log"
 	"net/http"
 	"net/http/httptest"
 	"sort"
 	"testing"
 	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // Test for webhook adding and getting. Also relies on remove to clean up after itself.
@@ -195,9 +196,9 @@ func mockWebhookClient(output interface{}) func(w http.ResponseWriter, r *http.R
 	}
 }
 
-//Test_deleteALl_and_getALL tests the deleteALl and getALL functions at the same time
-//this is done as the testing of one relies on the other. If this test fails there
-//may be records in the test database that need to manually removed.
+// Test_deleteALl_and_getALL tests the deleteALl and getALL functions at the same time
+// this is done as the testing of one relies on the other. If this test fails there
+// may be records in the test database that need to manually removed.
 func Test_deleteALl_and_getALL(t *testing.T) {
 	collID := GenerateRandomString(10)
 	webhooks, err := NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, collID)

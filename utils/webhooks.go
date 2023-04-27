@@ -185,8 +185,8 @@ func (webhooks *firestoreWebhooks) GetAll(eventType string) ([]structs.Displayed
 	return foundWebhooks, nil
 }
 
-//DeleteCollection clears the collection of the current firestoreWebhooks manager
-//it is mainly used for testing and cleanup
+// DeleteCollection clears the collection of the current firestoreWebhooks manager
+// it is mainly used for testing and cleanup
 func (webhooks *firestoreWebhooks) DeleteCollection() error {
 	iter := webhooks.fireStoreClient.Collection(webhooks.collectionName).Documents(webhooks.ctx)
 	bulkdeleter := webhooks.fireStoreClient.BulkWriter(webhooks.ctx)
@@ -419,26 +419,6 @@ func NewWebhookManager(authenticationFilePath, collectionName string) (WebhookMa
 	}
 
 	return &storage, nil
-}
-
-// convertMapToStruct
-// Converts map to struct, returns error if operation not successful.
-//
-// Example use:
-//
-//	 err = convertMapToStruct(aMap, &aStruct)
-//	 if err != nil {
-//		log.Println(err)
-//	 }
-func convertMapToStruct(m map[string]interface{}, s interface{}) error {
-	// map to json
-	jsonMap, err := json.Marshal(m)
-
-	if err != nil {
-		return err
-	}
-	// json to struct
-	return json.Unmarshal(jsonMap, s)
 }
 
 // triggerWebhook
