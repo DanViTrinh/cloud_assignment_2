@@ -219,11 +219,11 @@ func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request, webhook
 		log.Println("Error when trying to convert string to bool")
 		return
 	}
-	if userSearchCountry == "" && showNeighbourStats == false {
+	if userSearchCountry == "" && !showNeighbourStats {
 		countryInfo = SearchForAllCountriesCSV(maxYear, "")
-	} else if userSearchCountry != "" && showNeighbourStats == false {
+	} else if userSearchCountry != "" && !showNeighbourStats {
 		countryInfo = SearchForAllCountriesCSV(maxYear, userSearchCountry)
-	} else if showNeighbourStats == true {
+	} else if showNeighbourStats {
 		countryInfo = borderingCountriesInfoCSV(userSearchCountry, maxYear, w, httpGet, cache)
 	}
 	for _, countries := range countryInfo {
