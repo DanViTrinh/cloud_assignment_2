@@ -92,12 +92,12 @@ func Test_countryInvocationEvent(t *testing.T) {
 	if err != nil {
 		t.Fatalf(err.Error())
 	}
-	defer func(webhooks WebhookManager) {
+	defer func() {
 		err := webhooks.DeleteCollection()
 		if err != nil {
 			log.Printf("Failed to delete collection %v \n", collID)
 		}
-	}(webhooks)
+	}()
 
 	webhook := structs.StoredWebhook{
 		Url:          ClientServer.URL,
