@@ -91,7 +91,7 @@ func Test_invocations(t *testing.T) {
 	}
 	webhook := structs.StoredWebhook{
 		Url:          ClientServer.URL,
-		Country:      "NOR",
+		Country:      "ÅÅÅ",
 		Calls:        2,
 		CurrentCalls: 0,
 	}
