@@ -47,6 +47,7 @@ func StubRestCountriesGet(data []structs.BorderCountry) func(url string) (*http.
 
 }
 
+//getCountryByCode returns a country matching a code
 func getCountryByCode(countries *[]structs.BorderCountry, query string) []structs.BorderCountry {
 	output := make([]structs.BorderCountry, 0)
 	for _, v := range *countries {
@@ -56,6 +57,8 @@ func getCountryByCode(countries *[]structs.BorderCountry, query string) []struct
 	}
 	return output
 }
+
+//getCountryByName returns a country matching a name
 func getCountryByName(countries *[]structs.BorderCountry, query string) []structs.BorderCountry {
 	output := make([]structs.BorderCountry, 0)
 	for _, v := range *countries {
