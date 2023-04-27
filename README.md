@@ -9,6 +9,7 @@ TODO: add stuff
     - [Status](#status)
     - [Notification](#notification)
 - [5. Testing](#5-testing)
+  - [Edge cases](#edge-cases)
 
 
 <a name="intro"></a>
@@ -39,6 +40,11 @@ Rebuild and run docker in the background:
 sudo docker compose build
 sudo docker compose up -d
 ```
+
+To run the application you also need to run a firestore database in the background.
+The authentication file needs to be named ```firestoreauth.json```. The file needs to be put in a
+folder like this ```authentication/firestoreauth.json``` from the root directory.
+
 The application will now run on port 8080
 <a name="endpoint"></a>
 
@@ -107,6 +113,10 @@ which gives the following response: <br />
    }
 ]
 ````
+//TODO
+If a country is not in the dataset it will not be returned even if its neighbours are.
+In other words a query with ``neighbours=true`` on a country not in the dataset, will only
+return the neighbour countries
 #### History renewables
 History renewables is an endpoint that enables queries of a country's historic renewable status.
 The endpoint can be given requests for specific countries or for the average of all countries. <br />
@@ -159,6 +169,12 @@ If no country is specified the method returns the average for all countries in t
     ...
 ]
 ````
+The endpoint also supports a range of different queries.
+``begin`` and ``end`` can be used to specify timeframes for history, for average countries
+this will restrict where the average is calculated. these can be used together or separated
+``?begin=year&end=year``
+
+The output can also be sorted by value by using ```sortByValue={bool}```
 #### Status
 Status is an endpoint that enables queries on the availability of all individual
 services the server depends on. 
@@ -246,3 +262,12 @@ Because the firestore database is not considered a third party this service is n
 To separate test calls from real calls we use test collections in the database for our service.
 These test collections are utilized by passing in the database handler with a different collection
 into the functions during tests.
+### Edge cases
+
+Since we use a third-party library to find countries neighbours, even if we don't have the country in
+our dataset, there are certain "invalid" queries that goes through. 
+
+An example of this is querying on ```ger``` which is not a valid name nor iso code
+but the rest countries api still returns results for germany for this. This also gives
+the api the property that e.g. germany will be found for the search ``ger`` only if 
+``neighbours=true``

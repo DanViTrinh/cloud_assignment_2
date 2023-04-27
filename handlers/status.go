@@ -23,6 +23,7 @@ func StatusHandler(httpGet HttpGetFunc, getTime GetTimeFunc,
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
+			webhook.InvokeEndpointEvent()
 			statusHandlerGet(httpGet, getTime, getWebhooks, getVersion, webhook, w)
 		default:
 			log.Println("No implementation for method " + r.Method)
