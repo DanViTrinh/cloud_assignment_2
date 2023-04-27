@@ -63,7 +63,7 @@ func (webhooks *firestoreWebhooks) Add(webhook structs.StoredWebhook) (string, e
 //
 // Returns:
 //
-//	structs.DisplayedWebhook - a webhook struct that is human readable.
+//	structs.DisplayedWebhook - a webhook struct that is human-readable.
 //	error - if an error occurred while getting the webhook
 //	bool - 	false if the operation went through, but the webhook was not found.
 //			otherwise true is returned.
@@ -121,7 +121,7 @@ func (webhooks *firestoreWebhooks) Get(eventType, id string) (structs.DisplayedW
 //
 // Returns:
 //
-//	[]structs.DisplayedWebhook - an array of all webhooks in human readable struct
+//	[]structs.DisplayedWebhook - an array of all webhooks in human-readable struct
 //	error - if an error occurred while getting the webhooks
 //	an empty array is returned if the collection is not found or the collection is empty.
 //
@@ -425,7 +425,12 @@ func triggerWebhook(url, contentType string, content interface{}) {
 
 	// Read response
 	response, err := io.ReadAll(res.Body)
-	defer res.Body.Close()
+	defer func(Body io.ReadCloser) {
+		err := Body.Close()
+		if err != nil {
+			log.Println("Error when closing body", err)
+		}
+	}(res.Body)
 	if err != nil {
 		log.Println("something is wrong with the invocation: ", err)
 		return
