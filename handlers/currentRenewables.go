@@ -17,6 +17,7 @@ func CurrentRenewablesHandler(webhooks utils.WebhookManager, cache utils.Neighbo
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
+			webhooks.InvokeEndpointEvent()
 			CurrentRenewablesHandlerGet(w, r, webhooks, httpGet, cache)
 		default:
 			log.Printf("No implementation for method " + r.Method)
