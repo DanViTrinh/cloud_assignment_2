@@ -10,6 +10,7 @@ import (
 )
 
 // Different types used by StatusHandler
+
 type HttpGetFunc func(url string) (*http.Response, error)
 type GetTimeFunc func() float64
 type GetWebHooksFunc func() int

@@ -17,8 +17,7 @@ import (
 //TODO: clean up documentation
 
 // NotificationHandler Handler for registering and viewing webhooks
-// Returns a handler function.
-// Used for passing down webhookStorage
+// Returns a handler function. Used for passing down webhookStorage
 func NotificationHandler(webhooks utils.WebhookManager) func(http.ResponseWriter, *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
@@ -36,9 +35,8 @@ func NotificationHandler(webhooks utils.WebhookManager) func(http.ResponseWriter
 	}
 }
 
-// Register a webhook only works on post requests.
-// Registers a webhook from post body. The webhook id will then be displayed
-// to user.
+// registerWebhook registers a webhook that only works on post requests.
+// Registers the webhook from post body. The webhook id will then be displayed to the user.
 func registerWebhook(w http.ResponseWriter, r *http.Request,
 	webhooks utils.WebhookManager) {
 
