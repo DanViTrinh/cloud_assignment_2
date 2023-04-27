@@ -74,9 +74,9 @@ func Test_fireStoreStorage_get_absent(t *testing.T) {
 	}
 }
 
-// Test_invocations test if a webhook will be triggered and notify the client
+// Test_countryInvocationEvent tests if a webhook will be triggered and notify the client
 // after a certain amount of calls
-func Test_invocations(t *testing.T) {
+func Test_countryInvocationEvent(t *testing.T) {
 	response := &struct {
 		Webhook_id string `json:"webhook_id"`
 		Country    string `json:"country"`
@@ -109,7 +109,6 @@ func Test_invocations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err.Error())
 	}
-	//todo should maybe use another function than time.sleep
 	//give the database some time to add the webhook
 	//invoke the country and check if a response gets sent
 	webhooks.InvokeCountryEvent(webhook.Country)
@@ -117,6 +116,58 @@ func Test_invocations(t *testing.T) {
 		t.Fatalf("Calls should be 0 after one call was %v", response)
 	}
 	webhooks.InvokeCountryEvent(webhook.Country)
+	//Give the request time enough time to arrive
+	time.Sleep(2000 * time.Millisecond)
+	if response.Webhook_id == "" {
+		t.Fatalf("Webhook was not invoked during two seconds %v, fail due to timeout", response)
+	}
+	if response.Calls != 2 {
+		t.Fatalf("Calls should be 2 after two call was %v", response)
+	}
+
+}
+
+// Test_endpointInvocationEvent tests if a webhook will be triggered and notify the client
+// after a certain amount of calls to an endpoint
+func Test_endpointInvocationEvent(t *testing.T) {
+	response := &struct {
+		Webhook_id string `json:"webhook_id"`
+		Url        string `json:"url"`
+		Calls      int    `json:"calls"`
+	}{}
+	//initializes the client that submits the webhook.
+	ClientServer := httptest.NewServer(http.HandlerFunc(mockWebhookClient(response)))
+	defer ClientServer.Close()
+	//initializes the webhook manager and the server.
+	collID := GenerateRandomString(10)
+	webhooks, err := NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, collID)
+	if err != nil {
+		t.Fatalf(err.Error())
+	}
+	defer func(webhooks WebhookManager) {
+		err := webhooks.DeleteCollection()
+		if err != nil {
+			log.Printf("Failed to delete collection %v \n", collID)
+		}
+	}(webhooks)
+
+	webhook := structs.StoredWebhook{
+		Url:          ClientServer.URL,
+		Calls:        2,
+		CurrentCalls: 0,
+		Event:        constants.ENDPOINT_EVENT,
+	}
+	_, err = webhooks.Add(webhook)
+	if err != nil {
+		t.Fatal(err.Error())
+	}
+	//give the database some time to add the webhook
+	//invoke the country and check if a response gets sent
+	webhooks.InvokeEndpointEvent()
+	if response.Calls != 0 {
+		t.Fatalf("Calls should be 0 after one call was %v", response)
+	}
+	webhooks.InvokeEndpointEvent()
 	//Give the request time enough time to arrive
 	time.Sleep(2000 * time.Millisecond)
 	if response.Webhook_id == "" {
