@@ -41,6 +41,7 @@ func TestDefaultHandler(t *testing.T) {
 	<p>Example request: <a href="/energy/v1/renewables/history/nor?begin=1980&end=2021">/energy/v1/renewables/history/nor?begin=1980&end=2021</a></p>
 
 	<p>To register webhooks that are triggered based on any invocation: Call POST on /energy/v1/notifications/</p>
+
 	<p>To register webhooks that are triggered based on invocations on a specific country: Call POST on /energy/v1/notifications/{country?}</p>
 
 	<p>To delete registered webhooks: Call DELETE on /energy/v1/notifications/{id}</p>
@@ -53,7 +54,6 @@ func TestDefaultHandler(t *testing.T) {
 	<p>Example request: <a href="/energy/v1/status/">/energy/v1/status/</a></p>
 </body>
 </html>`
-
 	if rr.Body.String() != expectedOutput {
 		t.Errorf("handler returned unexpected body: got %v want %v", rr.Body.String(), expectedOutput)
 	}
