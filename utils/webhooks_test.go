@@ -95,6 +95,7 @@ func Test_invocations(t *testing.T) {
 		Country:      "ÅÅÅ",
 		Calls:        2,
 		CurrentCalls: 0,
+		Event:        constants.COUNTRY_EVENT,
 	}
 	id, err := webhooks.Add(webhook)
 	if err != nil {
@@ -154,7 +155,7 @@ func Test_deleteALl_and_getALL(t *testing.T) {
 	if err != nil {
 		t.Fatalf(err.Error())
 	}
-	got, err := webhooks.GetAll()
+	got, err := webhooks.GetAll(constants.COUNTRY_EVENT)
 	if err != nil {
 		t.Fatalf(err.Error())
 	}
@@ -163,9 +164,9 @@ func Test_deleteALl_and_getALL(t *testing.T) {
 	}
 	//define three test webhooks
 	testcase := []structs.StoredWebhook{
-		{Url: "test1.com", Country: "nor", Calls: 1, CurrentCalls: 0, Event: "idk"},
-		{Url: "test2.com", Country: "nor", Calls: 1, CurrentCalls: 0, Event: "idk"},
-		{Url: "test3.com", Country: "nor", Calls: 1, CurrentCalls: 0, Event: "idk"},
+		{Url: "test1.com", Country: "nor", Calls: 1, CurrentCalls: 0, Event: constants.COUNTRY_EVENT},
+		{Url: "test2.com", Country: "nor", Calls: 1, CurrentCalls: 0, Event: constants.COUNTRY_EVENT},
+		{Url: "test3.com", Country: "nor", Calls: 1, CurrentCalls: 0, Event: constants.COUNTRY_EVENT},
 	}
 	//add the testcases
 	for _, v := range testcase {
@@ -175,7 +176,7 @@ func Test_deleteALl_and_getALL(t *testing.T) {
 		}
 	}
 	//get the data from the database
-	got, err = webhooks.GetAll()
+	got, err = webhooks.GetAll(constants.COUNTRY_EVENT)
 	if err != nil {
 		t.Fatalf(err.Error())
 	}
@@ -192,7 +193,7 @@ func Test_deleteALl_and_getALL(t *testing.T) {
 	if err != nil {
 		t.Fatalf(err.Error())
 	}
-	got, err = webhooks.GetAll()
+	got, err = webhooks.GetAll(constants.COUNTRY_EVENT)
 	if err != nil {
 		t.Fatalf(err.Error())
 	}
