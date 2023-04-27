@@ -262,7 +262,8 @@ predetermined data for a given http request url.
 Because the firestore database is not considered a third party this service is not stubbed.
 To separate test calls from real calls we use test collections in the database for our service.
 These test collections are utilized by passing in the database handler with a different collection
-into the functions during tests.
+into the functions during tests. For certain tests that are sensitive to the fire base state, a randomized
+collection is used which is torn down afterwards
 ### Edge cases
 
 Since we use a third-party library to find countries neighbours, even if we don't have the country in
@@ -272,3 +273,7 @@ An example of this is querying on ```ger``` which is not a valid name nor iso co
 but the rest countries api still returns results for germany for this. This also gives
 the api the property that e.g. germany will be found for the search ``ger`` only if 
 ``neighbours=true``
+
+There are some tests that rely on the firestore updating. These test integrate a
+built-in delay to give the messages time to arrive. They have a generous delay, 
+but they might fail in extreme circumstances even if the code is correct
