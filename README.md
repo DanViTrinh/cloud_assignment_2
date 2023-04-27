@@ -15,8 +15,8 @@
 
 <a name="intro"></a>
 ## 1. Introduction
-Assignment 2 is a server that gives information about the renewable energy status for countries.
-The server offers two endpoints that serves the current and historic data respectively.
+The goal of assignment 2 was to create a service that gives information about the renewable energy status for countries.
+The service offers two endpoints that serves the current and historic data respectively.
 These endpoints are:
 ```
 energy/v1/renewables/history/
@@ -25,7 +25,7 @@ energy/v1/renewables/current/
 Alongside the two endpoints, it also supports the registration of webhooks which it 
 stores in a firestore database.
 <br />
-Additionally, the server also has a status endpoint which is used to present the 
+Additionally, the service also has a status endpoint which is used to present the 
 diagnostics of the service.
 <br />
 
@@ -42,7 +42,7 @@ sudo docker compose build
 sudo docker compose up -d
 ```
 
-To run the application you also need to run a firestore database in the background.
+To run the application, you also need to run a firestore database in the background.
 The authentication file needs to be named ```firestoreauth.json```. The file needs to be put in a
 folder like this ```authentication/firestoreauth.json``` from the root directory.
 
@@ -51,15 +51,15 @@ The application will now run on port 8080
 
 ## 3. Dependencies
 This endpoint uses one other third party service for information collection.
-This service is the rest countries api. Which is used for finding borders of countries.
+This service is the rest countries api which is used for finding borders of countries.
 For this project we use a NTNU internal version of the api found at the address:
 ``http://129.241.150.113:8080/``
 
 The service also relies on **Firestore** for data persistence. This database is used
 for webhook persistence and caching of the third party api.
 
-The country information is stored internally as a csv file. This
-was chosen as putting the data on firebase would lead to an unnecessary load on the
+Country information is stored internally as a csv file. This
+was chosen because putting the data on firebase would lead to an unnecessary load on the
 firebase storage. In addition, the file is relatively lightweight so bundling with
 the project has a low weight cost.
 
@@ -115,7 +115,7 @@ which gives the following response: <br />
    }
 ]
 ````
-If a country is not in the dataset it will not be returned even if its neighbours are.
+If a country is not in the dataset, it will not be returned even if its neighbours are.
 In other words a query with ``neighbours=true`` on a country not in the dataset, will only
 return the neighbour countries.
 #### History renewables
@@ -149,7 +149,7 @@ which gives the response in json format as:
     }
 ]
 ````
-If no country is specified the method returns the average for all countries in the format:
+If no country is specified, the method returns the average for all countries in the format:
 ````json
 [    
     {
@@ -172,7 +172,7 @@ If no country is specified the method returns the average for all countries in t
 ````
 The endpoint also supports a range of different queries.
 ``begin`` and ``end`` can be used to specify timeframes for history, for average countries
-this will restrict where the average is calculated. these can be used together or separated with
+this will restrict where the average is calculated. These can be used together or separated with
 ``?begin=year&end=year``. If a country that is in the dataset does not have an entry in this
 time slice, the renewable result will be:``"percentage": -1``, signaling no data.
 
@@ -228,7 +228,7 @@ This request will be answered with the id of the webhook on the server:
     "webhook_id": "somerandomstring"
 }
 ````
-If the users submit unnecessary content the server silently discards it
+If the user submits unnecessary content the server silently discards it
 
 To delete a webhook the user only needs to send a **DELETE** request with the form: <br />
 **energy/v1/notifications/{id}"**
@@ -253,7 +253,7 @@ The message will be a json post request with the form:
 }
 ````
 ## 5. Caching
-To avoid unnecessary request for the external country api. The borders of countries is cached on firestore.
+To avoid unnecessary requests for the external country api, the borders of countries are cached on firestore.
 If a cached item is older than 24 hours, the item will be replaced when you try and retrieve the item.
 The disadvantage of this is that the firestore read/write is increased.
 
@@ -261,26 +261,26 @@ The disadvantage of this is that the firestore read/write is increased.
 To avoid unnecessary requests, all the tests implement stubbing of the third party api.
 This is done in the application through dependency injection for the requests.
 
-Methods that do http requests do this through an interface that is passed into it.
-For the tests a "stubbed" implementation of this interface is used instead of
+Methods that do http requests, do this through an interface that is passed into it.
+For the tests, a "stubbed" implementation of this interface is used instead of
 the actual http request. In practise this means using a function that returns some
 predetermined data for a given http request url.
 
-Because the firestore database is not considered a third party this service is not stubbed.
-To separate test calls from real calls we use test collections in the database for our service.
+Because the firestore database is not considered a third party, this service is not stubbed.
+To separate test calls from real calls, we use test collections in the database for our service.
 These test collections are utilized by passing in the database handler with a different collection
 into the functions during tests. For certain tests that are sensitive to the fire base state, a randomized
 collection is used which is torn down afterwards
 ### 7. Edge cases
 
-Since we use a third-party library to find countries neighbours, even if we don't have the country in
+Since we use a third-party library to find country neighbours, even if we don't have the country in
 our dataset, there are certain "invalid" queries that goes through. 
 
-An example of this is querying on ```ger``` which is not a valid name nor is code
-,but the rest countries api still returns results for germany for this. This also gives
+An example of this is querying on ```ger``` which is not a valid name nor iso-code,
+but the rest countries api still returns results for germany for this. This also gives
 the api the property that e.g. germany will be found for the search ``ger`` only if 
 ``neighbours=true``
 
-There are some tests that rely on the firestore updating. These test integrate a
+There are some tests that rely on the firestore updating. These tests integrate a
 built-in delay to give the messages time to arrive. They have a generous delay, 
-but they might fail in extreme circumstances even if the code is correct
+but they might fail in extreme circumstances even if the code is correct.
