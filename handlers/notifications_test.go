@@ -49,6 +49,7 @@ func Test_HttpNotificationsGet(t *testing.T) {
 		Country:      TEST_COUNTRY,
 		Calls:        TEST_CALLS,
 		CurrentCalls: 0,
+		Event:        constants.COUNTRY_EVENT,
 	}
 
 	// Add test webhook
@@ -141,6 +142,7 @@ func Test_registerWebhook(t *testing.T) {
 					Country:      "NOR",
 					Calls:        1,
 					CurrentCalls: 0,
+					Event:        constants.COUNTRY_EVENT,
 				},
 			},
 			want: structs.DisplayedWebhook{
@@ -184,7 +186,7 @@ func Test_registerWebhook(t *testing.T) {
 			}()
 
 			//get the webhook that was posted from the database
-			webhook, err, _ := webhooks.Get(output["webhook_id"])
+			webhook, err, _ := webhooks.Get(tt.args.webhook.Event, output["webhook_id"])
 			if err != nil {
 				t.Fatal(err.Error())
 			}
@@ -217,6 +219,7 @@ func Test_HttpNotificationsRemove(t *testing.T) {
 		Country:      "nor",
 		Calls:        1,
 		CurrentCalls: 0,
+		Event:        constants.COUNTRY_EVENT,
 	})
 	if err != nil {
 		t.Fatal(err.Error())
@@ -236,7 +239,7 @@ func Test_HttpNotificationsRemove(t *testing.T) {
 		t.Fatal(err.Error())
 	}
 	//gets the webhook to check if it is deleted
-	_, err, found := webhooks.Get(id)
+	_, err, found := webhooks.Get(constants.COUNTRY_EVENT, id)
 	if status.Code(err) != codes.NotFound {
 		t.Errorf(err.Error())
 	}

@@ -9,3 +9,4 @@ const COUNTRY_CACHE = "country_cache"
 // TODO: MOVE this to the constants file
 const COUNTRY_EVENT = "country"
 const ENDPOINT_EVENT = "endpoint"
+const EVENT_QUERY = "eventType"
