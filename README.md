@@ -199,7 +199,7 @@ status of the services and the amount of webhooks that are up.
 #### Notification 
 There are two available webhook events, Country and Endpoint. The country event is triggered each time
 a country is invoked. The endpoint event is triggered on when the endpoints in
-the service is invoked.
+the service is invoked. The country can be registered on alpha-3 code. 
 
 The notification endpoint serves the purpose of allowing users to register webhooks 
 to get notifications when endpoints are called. The endpoint also allows users to delete
