@@ -76,10 +76,7 @@ type DisplayedWebhook struct {
 	Calls     int    `json:"calls"`
 }
 
-// TODO: make more general instead of holding Bordercountyr try holding interface
 type CachedNeighbourCountry struct {
 	DateAdded time.Time
-	// DateAdded int
-	// TimeStamp firestore.ServerTime
-	Item BorderCountry
+	Item      BorderCountry
 }

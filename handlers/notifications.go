@@ -14,8 +14,6 @@ import (
 	"strings"
 )
 
-//TODO: clean up documentation
-
 // NotificationHandler Handler for registering and viewing webhooks
 // Returns a handler function. Used for passing down webhookStorage
 func NotificationHandler(webhooks utils.WebhookManager) func(http.ResponseWriter, *http.Request) {
@@ -54,7 +52,6 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 
 	var webhook structs.StoredWebhook
 
-	// TODO :check length of body
 	err = json.Unmarshal(body, &webhook)
 
 	if err != nil {
@@ -142,15 +139,12 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 	}
 }
 
+// deleteWebhook
 // Delete a webhook with id of webhook
 //
 // Request:
 // Method: DELETE
 // Path: /energy/v1/notifications/{id}
-//
-// Response:
-//
-//	to be decided
 func deleteWebhook(w http.ResponseWriter, r *http.Request, webhooks utils.WebhookManager) {
 	w.Header().Add("content-type", "application/json")
 	url := r.URL.String()
@@ -231,7 +225,7 @@ func getWebhooks(w http.ResponseWriter, r *http.Request,
 	}
 }
 
-// getQuery
+// getEventQuery
 // Gets the event type from URL based on query
 func getEventQuery(r *http.Request) (string, error) {
 	query := r.URL.Query().Get(constants.EVENT_QUERY)

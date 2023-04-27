@@ -8,8 +8,6 @@ import (
 	"testing"
 )
 
-// TODO: should be improved only simple tests
-
 func Test_add_and_get_to_cache(t *testing.T) {
 	collID := GenerateRandomString(10)
 	cache, err := NewCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, collID)
