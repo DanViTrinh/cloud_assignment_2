@@ -1,13 +1,14 @@
 TODO: add stuff
 ##Table of contents
-1. [ Introduction ](#1-introduction)
-2. [ How to build. ](#2-how-to-build)
-3. [Dependencies](#3-dependencies)
-4. [Endpoints ](#4-endpoints)
-   1. [current Renewable](#current-renewables)
-   2. [history Renewables](#history-renewables)
-   3. [status](#status)
-5. [Testing](#5-testing)
+- [1. Introduction](#1-introduction)
+- [2. How to build](#2-how-to-build)
+- [3. Dependencies](#3-dependencies)
+- [4. Endpoints](#4-endpoints)
+    - [Current renewables](#current-renewables)
+    - [History renewables](#history-renewables)
+    - [Status](#status)
+    - [Notification](#notification)
+- [5. Testing](#5-testing)
 
 
 <a name="intro"></a>
@@ -178,9 +179,21 @@ The status codes and the amount of webhooks can change depending on the
 status of the services and the amount of webhooks that are up.
 
 #### Notification 
+There are two available webhook events, Country and Endpoint. The country event is triggered each time
+a country is invoked. The endpoint event is triggered on when the endpoints in
+the service is invoked.
+
 The notification endpoint serves the purpose of allowing users to register webhooks 
 to get notifications when endpoints are called. The endpoint also allows users to delete
-webhooks and request info for a given webhook
+webhooks and request info for a given webhook. The event type can be specified
+in optional parameter eventType. If no event type is given the country event will be assumed.
+
+For example to specify that you want to use the event type endpoint.
+<br>**energy/v1/notifications?eventType=endpoint**</br>
+The body will be identical except that country can be omitted.
+Note that for GET and POST the evenType has to be specified if endpoint event is wanted.
+This is not needed for DELETE.
+
 
 To create a new webhook the user needs to send a **POST** request with a json object of the form:
 
