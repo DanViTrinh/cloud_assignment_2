@@ -171,7 +171,8 @@ If no country is specified the method returns the average for all countries in t
 The endpoint also supports a range of different queries.
 ``begin`` and ``end`` can be used to specify timeframes for history, for average countries
 this will restrict where the average is calculated. these can be used together or separated
-``?begin=year&end=year``
+``?begin=year&end=year`` if a country that is in the dataset does not have an entry in this
+time slice the renewable result will be:``"percentage": -1`` signaling no data.
 
 The output can also be sorted by value by using ```sortByValue={bool}```
 #### Status
