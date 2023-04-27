@@ -1,5 +1,7 @@
 package constants
 
+import "time"
+
 // Version
 const VERSION_NUMBER = "V1"
 
@@ -15,6 +17,5 @@ const REST_COUNTRIES_PATH = "http://129.241.150.113:8080/"
 const REST_COUNTRIES_PATH_ALPHA = "http://129.241.150.113:8080/v3.1/alpha/"
 const REST_COUNTRIES_PATH_NAME = "http://129.241.150.113:8080/v3.1/name/"
 
-// TODO FIND BETTER REPRESENTATION
 // Cache constants
-const UPDATE_TIME_FOR_BORDER_COUNTRY_CACHE = 60000000000
+const UPDATE_TIME_FOR_BORDER_COUNTRY_CACHE = 60 * time.Second
