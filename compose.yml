@@ -4,6 +4,7 @@ services:
     restart: unless-stopped
     volumes:
       - ./authentication:/go/src/app/authentication:ro 
+      - ./Data:/go/src/app/Data:ro
     ports:
       - '8080:8080'
 
