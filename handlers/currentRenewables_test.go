@@ -5,6 +5,7 @@ import (
 	"assignment2/structs"
 	"assignment2/utils"
 	"encoding/json"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -61,13 +62,13 @@ func TestCurrentRenewablesHandler(t *testing.T) {
 		{
 			name: "Testing Norway's neighbours",
 			args: args{
-				server.URL + "/energy/v1/renewables/current/nor?neighbours=true",
+				testserver.URL + "/energy/v1/renewables/current/nor?neighbours=true",
 			},
 			want: caseNor,
 		}, {
 			name: "Testing Norway",
 			args: args{
-				server.URL + "/energy/v1/renewables/current/nor",
+				testserver.URL + "/energy/v1/renewables/current/nor",
 			},
 			want: norwayOnly,
 		},
