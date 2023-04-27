@@ -265,7 +265,7 @@ func TestHistoryRenewablesHandlerForAverage(t *testing.T) {
 	handler := HistoryRenewablesHandler
 	webhooks, err := utils.NewWebhookManager("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_COLLECTION_NAME)
 	if err != nil {
-		t.Fatalf("Failed to initialize webhook manager: %v",err)
+		t.Fatalf("Failed to initialize webhook manager: %v", err)
 	}
 	server := httptest.NewServer(http.HandlerFunc(handler(webhooks)))
 	defer server.Close()
@@ -284,6 +284,11 @@ func TestHistoryRenewablesHandlerForAverage(t *testing.T) {
 		request:  server.URL + constants.HISTORY_ENDPOINT_PATH + "?sortByValue=true",
 		autoSort: false,
 		want:     CalculateAverageForEach(&countries, BEGINNING_DEFAULT, END_DEFAULT),
+	}, {
+		name:     "Average for time period",
+		request:  server.URL + constants.HISTORY_ENDPOINT_PATH + "?begin=1980&end=2000",
+		autoSort: true,
+		want:     CalculateAverageForEach(&countries, 1980, 2000),
 	},
 	}
 
@@ -300,11 +305,13 @@ func TestHistoryRenewablesHandlerForAverage(t *testing.T) {
 			if err != nil {
 				t.Fatal("Get request to URL failed:", err.Error())
 			}
-			//sort the arrays for equal check
-			sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Renewable < tt.want[j].Renewable })
-			//if autoSort is enabled. sorts the output
+			//if autoSort is enabled. sorts the output based on name in case of countries with 0 renew ability
 			if tt.autoSort {
-				sort.Slice(output, func(i, j int) bool { return output[i].Renewable < output[j].Renewable })
+				sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Name < tt.want[j].Name })
+				sort.Slice(output, func(i, j int) bool { return output[i].Name < output[j].Name })
+			} else {
+				//sort the arrays for equal check based on value instead of name
+				sort.Slice(tt.want, func(i, j int) bool { return tt.want[i].Renewable < tt.want[j].Renewable })
 			}
 			if !reflect.DeepEqual(tt.want, output) {
 				t.Errorf("historyendpoint = %v,\n want %v", output, tt.want)

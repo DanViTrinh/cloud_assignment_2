@@ -3,6 +3,7 @@ package utils
 import (
 	"assignment2/structs"
 	"encoding/csv"
+	"fmt"
 	"os"
 	"strconv"
 )
@@ -23,6 +24,7 @@ func ReadCSVCountries() (map[string][]structs.CountryInfo, error) {
 	return ReadCSVCountriesGeneric(path)
 }
 
+//ReadCSVCountriesGeneric reads a csv file of renewable countries from a given path
 func ReadCSVCountriesGeneric(path string) (map[string][]structs.CountryInfo, error) {
 	file, err := os.Open(path)
 	if err != nil {
@@ -47,11 +49,11 @@ func ReadCSVCountriesGeneric(path string) (map[string][]structs.CountryInfo, err
 			name := value[0]
 			year, err := strconv.Atoi(value[2])
 			if err != nil {
-				return nil, err
+				return nil, fmt.Errorf("error parsing year to int: %v", err)
 			}
 			renewable, err := strconv.ParseFloat(value[3], 64)
 			if err != nil {
-				return nil, err
+				return nil, fmt.Errorf("error parsing renewable to float %v", err)
 			}
 			//check if country is not in map
 			if _, ok := countries[code]; ok == false {
@@ -68,6 +70,8 @@ func ReadCSVCountriesGeneric(path string) (map[string][]structs.CountryInfo, err
 	return countries, nil
 }
 
+//UnwrapMap
+//takes a map of CountryInfo structs and converts it into an array
 func UnwrapMap(countries *map[string][]structs.CountryInfo) []structs.CountryInfo {
 	output := make([]structs.CountryInfo, 0)
 	for _, country := range *countries {
