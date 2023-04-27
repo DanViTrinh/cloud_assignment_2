@@ -21,7 +21,7 @@ type NeighbourCountryCache interface {
 	Get(alpha3code string) (structs.BorderCountry, error)
 	Set(borderCountry structs.BorderCountry)
 	Clear() error
-	Close() error 
+	Close() error
 }
 type firestoreCountryCache struct {
 	firestoreClient *firestore.Client
@@ -104,7 +104,7 @@ func (cache *firestoreCountryCache) Close() error {
 	return cache.firestoreClient.Close()
 }
 
-func GetCountryCache(authenticationFilePath, collectionName string) (NeighbourCountryCache, error) {
+func NewCountryCache(authenticationFilePath, collectionName string) (NeighbourCountryCache, error) {
 	cache := firestoreCountryCache{}
 	cache.ctx = context.Background()
 	cache.collectionName = collectionName
