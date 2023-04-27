@@ -54,7 +54,7 @@ func main() {
 	cache, err := utils.GetCountryCache(firestoreAuthenticationFile, constants.COUNTRY_CACHE)
 
 	// closes cache
-	defer  func() {
+	defer func() {
 		err := cache.Close()
 		if err != nil {
 			log.Fatal("failed to close cache")

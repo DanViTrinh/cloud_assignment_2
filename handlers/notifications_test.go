@@ -6,14 +6,15 @@ import (
 	"assignment2/utils"
 	"bytes"
 	"encoding/json"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"io"
 	"log"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"testing"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // TestHttpNotificationsGet
@@ -104,7 +105,7 @@ func Test_HttpNotificationsGet(t *testing.T) {
 	}
 }
 
-//todo maybe add more cases here
+// todo maybe add more cases here
 func Test_registerWebhook(t *testing.T) {
 	// Initialize real webhooks manager
 	webhooks, err := utils.NewWebhookManager("../"+
