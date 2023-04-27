@@ -6,7 +6,7 @@ import (
 	"log"
 )
 
-// cache does always returns error this is for when you don't want to use cache
+// Cache always returns an error. This is for when you do not want to use cache
 
 type dummyCache struct{}
 

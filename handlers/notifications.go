@@ -41,7 +41,13 @@ func NotificationHandler(webhooks utils.WebhookManager) func(http.ResponseWriter
 func registerWebhook(w http.ResponseWriter, r *http.Request,
 	webhooks utils.WebhookManager) {
 
-	defer r.Body.Close()
+	defer func(Body io.ReadCloser) {
+		err := Body.Close()
+		if err != nil {
+			log.Println("An error occurred when closing: ", err.Error())
+			return
+		}
+	}(r.Body)
 	body, err := io.ReadAll(r.Body)
 
 	if err != nil {
