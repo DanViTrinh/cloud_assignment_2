@@ -58,7 +58,7 @@ For this project we use a NTNU internal version of the api found at the address:
 The service also relies on **Firestore** for data persistence. This database is only used
 for webhook persistence as they are the only non-third-party data that changes during runtime.
 
-The information on country information is stored internally as a csv file. This
+The country information is stored internally as a csv file. This
 was chosen as putting the data on firebase would lead to an unnecessary load on the
 firebase storage. In addition, the file is relatively lightweight so bundling with
 the project has a low weight cost.
@@ -70,7 +70,7 @@ Current renewables is an endpoint that serves to give the user the "current" sta
 in a given country. Current is defined as the most recent entries into the dataset, which is currently 2021.
 
 An example request for a given country can be: <br />
-**energy/v1/renewables/current/{country}**<br />
+**energy/v1/renewables/current/{country code/country name}**<br />
 which gives the response in json format as:
 ````json
 [
@@ -84,7 +84,7 @@ which gives the response in json format as:
 ````
 This endpoint can also be queried to showcase the country's neighbours alongside it 
 using requests such as: <br />
-**energy/v1/renewables/current/{country}?neighbours=true** <br />
+**energy/v1/renewables/current/{country code/country name}?neighbours=true** <br />
 which gives the following response: <br />
 ````json
 [
@@ -116,7 +116,7 @@ which gives the following response: <br />
 ````
 If a country is not in the dataset it will not be returned even if its neighbours are.
 In other words a query with ``neighbours=true`` on a country not in the dataset, will only
-return the neighbour countries
+return the neighbour countries.
 #### History renewables
 History renewables is an endpoint that enables queries of a country's historic renewable status.
 The endpoint can be given requests for specific countries or for the average of all countries. <br />
@@ -171,9 +171,9 @@ If no country is specified the method returns the average for all countries in t
 ````
 The endpoint also supports a range of different queries.
 ``begin`` and ``end`` can be used to specify timeframes for history, for average countries
-this will restrict where the average is calculated. these can be used together or separated
-``?begin=year&end=year`` if a country that is in the dataset does not have an entry in this
-time slice the renewable result will be:``"percentage": -1`` signaling no data.
+this will restrict where the average is calculated. these can be used together or separated with
+``?begin=year&end=year``. If a country that is in the dataset does not have an entry in this
+time slice, the renewable result will be:``"percentage": -1``, signaling no data.
 
 The output can also be sorted by value by using ```sortByValue={bool}```
 #### Status
@@ -197,8 +197,8 @@ status of the services and the amount of webhooks that are up.
 
 #### Notification 
 There are two available webhook events, Country and Endpoint. The country event is triggered each time
-a country is invoked. The endpoint event is triggered on when the endpoints in
-the service is invoked. The country can be registered on alpha-3 code. 
+a country is invoked. The endpoint event is triggered when the endpoints in
+the service is invoked. The country can be registered only with the alpha-3 code. 
 
 The notification endpoint serves the purpose of allowing users to register webhooks 
 to get notifications when endpoints are called. The endpoint also allows users to delete
@@ -212,7 +212,7 @@ Note that for GET and POST the evenType has to be specified if endpoint event is
 This is not needed for DELETE.
 
 
-To create a new webhook the user needs to send a **POST** request with a json object of the form:
+To create a new webhook, the user needs to send a **POST** request with a json object with the form:
 
 ````json
 {
@@ -227,14 +227,13 @@ This request will be answered with the id of the webhook on the server:
     "webhook_id": "somerandomstring"
 }
 ````
-if the users submits unnecessary content the server silently discards it
+If the users submit unnecessary content the server silently discards it
 
-
-To delete a webhook the user only needs to send a **DELETE** request on the form: <br />
+To delete a webhook the user only needs to send a **DELETE** request with the form: <br />
 **energy/v1/notifications/{id}"**
 
-To view a registered webhook the ser can send a **GET** request on the form: <br />
-**energy/v1/notifications/{id}** <br />
+To view a registered webhook the user can send a **GET** request with the form: <br />
+**energy/v1/notifications/{id}**, <br />
 which will give the following response if the webhook was found:
 ````json
 {
@@ -244,7 +243,7 @@ which will give the following response if the webhook was found:
 }
 ````
 On a webhook **TRIGGER** the webhook will send a payload to the webhook url.
-The message will be a json post request on the form:
+The message will be a json post request with the form:
 ````json
 {
   "webhook_id": "somerandomidstring",
@@ -258,11 +257,11 @@ If a cached item is older than 24 hours, the item will be replaced when you try 
 The disadvantage of this is that the firestore read/write is increased.
 
 ## 6. Testing
-To avoid unnecessary requests the test all implement stubbing of the third party api's
-this is done in the application through dependency injection for the requests.
+To avoid unnecessary requests, all the tests implement stubbing of the third party api.
+This is done in the application through dependency injection for the requests.
 
-Methods that do http request do this through an interface that is passed into it.
-for the tests a "stubbed" implementation of this interface is then used instead of
+Methods that do http requests do this through an interface that is passed into it.
+For the tests a "stubbed" implementation of this interface is used instead of
 the actual http request. In practise this means using a function that returns some
 predetermined data for a given http request url.
 
@@ -276,8 +275,8 @@ collection is used which is torn down afterwards
 Since we use a third-party library to find countries neighbours, even if we don't have the country in
 our dataset, there are certain "invalid" queries that goes through. 
 
-An example of this is querying on ```ger``` which is not a valid name nor iso code
-but the rest countries api still returns results for germany for this. This also gives
+An example of this is querying on ```ger``` which is not a valid name nor is code
+,but the rest countries api still returns results for germany for this. This also gives
 the api the property that e.g. germany will be found for the search ``ger`` only if 
 ``neighbours=true``
 
