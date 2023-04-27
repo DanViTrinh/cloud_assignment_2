@@ -114,7 +114,6 @@ which gives the following response: <br />
    }
 ]
 ````
-//TODO
 If a country is not in the dataset it will not be returned even if its neighbours are.
 In other words a query with ``neighbours=true`` on a country not in the dataset, will only
 return the neighbour countries
@@ -255,8 +254,9 @@ The message will be a json post request on the form:
 ````
 ## 5. Caching
 To avoid unnecessary request for the external country api. The borders of countries is cached on firestore.
-If a cached item is older than 24 hours, the item will be replaced when you try and retrieve the item. 
+If a cached item is older than 24 hours, the item will be replaced when you try and retrieve the item.
 The disadvantage of this is that the firestore read/write is increased.
+
 ## 6. Testing
 To avoid unnecessary requests the test all implement stubbing of the third party api's
 this is done in the application through dependency injection for the requests.
@@ -271,7 +271,7 @@ To separate test calls from real calls we use test collections in the database f
 These test collections are utilized by passing in the database handler with a different collection
 into the functions during tests. For certain tests that are sensitive to the fire base state, a randomized
 collection is used which is torn down afterwards
-## 7. Edge cases
+### 7. Edge cases
 
 Since we use a third-party library to find countries neighbours, even if we don't have the country in
 our dataset, there are certain "invalid" queries that goes through. 
