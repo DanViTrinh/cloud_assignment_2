@@ -14,8 +14,6 @@ import (
 	"strings"
 )
 
-//TODO: clean up documentation
-
 // NotificationHandler Handler for registering and viewing webhooks
 // Returns a handler function. Used for passing down webhookStorage
 func NotificationHandler(webhooks utils.WebhookManager) func(http.ResponseWriter, *http.Request) {
@@ -43,7 +41,13 @@ func NotificationHandler(webhooks utils.WebhookManager) func(http.ResponseWriter
 func registerWebhook(w http.ResponseWriter, r *http.Request,
 	webhooks utils.WebhookManager) {
 
-	defer r.Body.Close()
+	defer func(Body io.ReadCloser) {
+		err := Body.Close()
+		if err != nil {
+			log.Println("An error occurred when closing: ", err.Error())
+			return
+		}
+	}(r.Body)
 	body, err := io.ReadAll(r.Body)
 
 	if err != nil {
@@ -54,7 +58,6 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 
 	var webhook structs.StoredWebhook
 
-	// TODO :check length of body
 	err = json.Unmarshal(body, &webhook)
 
 	if err != nil {
@@ -67,7 +70,9 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 
 	if err != nil {
 		log.Println("An error occurred when getting event query: ", err.Error())
-		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+		http.Error(w, http.StatusText(http.StatusBadRequest)+". Invalid query type. Try "+
+			constants.EVENT_QUERY+"="+constants.COUNTRY_EVENT+" or "+constants.COUNTRY_CACHE+
+			"="+constants.ENDPOINT_EVENT, http.StatusBadRequest)
 		return
 	}
 	webhook.Event = event
@@ -140,15 +145,12 @@ func registerWebhook(w http.ResponseWriter, r *http.Request,
 	}
 }
 
+// deleteWebhook
 // Delete a webhook with id of webhook
 //
 // Request:
 // Method: DELETE
 // Path: /energy/v1/notifications/{id}
-//
-// Response:
-//
-//	to be decided
 func deleteWebhook(w http.ResponseWriter, r *http.Request, webhooks utils.WebhookManager) {
 	w.Header().Add("content-type", "application/json")
 	url := r.URL.String()
@@ -191,7 +193,9 @@ func getWebhooks(w http.ResponseWriter, r *http.Request,
 	query, err := getEventQuery(r)
 	if err != nil {
 		log.Println("Error with getting the event query: ", err)
-		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+		http.Error(w, http.StatusText(http.StatusBadRequest)+". Invalid query type. Try "+
+			constants.EVENT_QUERY+"="+constants.COUNTRY_EVENT+" or "+constants.COUNTRY_CACHE+
+			"="+constants.ENDPOINT_EVENT, http.StatusBadRequest)
 		return
 	}
 
@@ -227,7 +231,7 @@ func getWebhooks(w http.ResponseWriter, r *http.Request,
 	}
 }
 
-// getQuery
+// getEventQuery
 // Gets the event type from URL based on query
 func getEventQuery(r *http.Request) (string, error) {
 	query := r.URL.Query().Get(constants.EVENT_QUERY)

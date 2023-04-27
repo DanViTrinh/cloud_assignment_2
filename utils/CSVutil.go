@@ -36,7 +36,6 @@ func ReadCSVCountriesGeneric(path string) (map[string][]structs.CountryInfo, err
 		}
 	}(file)
 	reader := csv.NewReader(file)
-	//todo this loops one too many times.
 	values, err := reader.ReadAll()
 	if err != nil {
 		return nil, err

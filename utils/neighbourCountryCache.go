@@ -9,13 +9,11 @@ import (
 	"log"
 	"time"
 
-	firestore "cloud.google.com/go/firestore"
+	"cloud.google.com/go/firestore"
 	firebase "firebase.google.com/go"
 	"google.golang.org/api/iterator"
 	"google.golang.org/api/option"
 )
-
-// TODO: RENAME
 
 type NeighbourCountryCache interface {
 	Get(alpha3code string) (structs.BorderCountry, error)
@@ -29,8 +27,8 @@ type firestoreCountryCache struct {
 	collectionName  string
 }
 
-// GetNeighbourCountries retrieves a neigbhour country from the cache.
-// If it is not available or an error occured it will return an errror
+// Get retrieves a neighbour country from the cache.
+// If it is not available or an error occurred it will return an error
 func (cache *firestoreCountryCache) Get(alpha3code string) (structs.BorderCountry, error) {
 
 	res := cache.firestoreClient.Collection(cache.collectionName).Doc(alpha3code)
@@ -59,17 +57,17 @@ func (cache *firestoreCountryCache) Get(alpha3code string) (structs.BorderCountr
 
 }
 
-// AddNeighbourCountries adds a BoderCountry to the cache.
-func (cache *firestoreCountryCache) Set(boderCountry structs.BorderCountry) {
+// Set adds a borderCountry to the cache.
+func (cache *firestoreCountryCache) Set(borderCountry structs.BorderCountry) {
 
 	cachedItem := structs.CachedNeighbourCountry{
 		DateAdded: time.Now(),
-		Item:      boderCountry,
+		Item:      borderCountry,
 	}
 
 	// ommits the write time
 	_, err := cache.firestoreClient.
-		Collection(cache.collectionName).Doc(boderCountry.Isocode).
+		Collection(cache.collectionName).Doc(borderCountry.Isocode).
 		Set(cache.ctx, cachedItem)
 
 	if err != nil {

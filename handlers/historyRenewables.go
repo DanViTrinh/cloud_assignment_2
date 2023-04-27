@@ -112,8 +112,6 @@ func GetRecordsBetweenDates(records *[]structs.CountryInfo, begin, end int) []st
 	return output
 }
 
-//TODO Decide if returning zero or nothing when the country has no record for the timeslice
-
 // CalculateAverageForEach takes a map of countries and returns a list of countries
 // with their average renewable scores over a time slice.
 func CalculateAverageForEach(countries *map[string][]structs.CountryInfo, begin, end int) []structs.CountryInfoAverage {
@@ -139,9 +137,6 @@ func CalculateAverageBetween(country []structs.CountryInfo, begin, end int) floa
 	}
 	for _, v := range country {
 		average += v.Renewable
-	}
-	if len(country) == 0 {
-		return 0
 	}
 	return average / float64(len(country))
 }

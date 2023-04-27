@@ -22,9 +22,6 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// TODO: move consts out
-// const collectionName = "webhooks"
-
 // WebhookManager provides a unified way of accessing webhooks
 type WebhookManager interface {
 	Add(webhook structs.StoredWebhook) (string, error)
@@ -66,7 +63,7 @@ func (webhooks *firestoreWebhooks) Add(webhook structs.StoredWebhook) (string, e
 //
 // Returns:
 //
-//	structs.DisplayedWebhook - a webhook struct that is human readable.
+//	structs.DisplayedWebhook - a webhook struct that is human-readable.
 //	error - if an error occurred while getting the webhook
 //	bool - 	false if the operation went through, but the webhook was not found.
 //			otherwise true is returned.
@@ -124,7 +121,7 @@ func (webhooks *firestoreWebhooks) Get(eventType, id string) (structs.DisplayedW
 //
 // Returns:
 //
-//	[]structs.DisplayedWebhook - an array of all webhooks in human readable struct
+//	[]structs.DisplayedWebhook - an array of all webhooks in human-readable struct
 //	error - if an error occurred while getting the webhooks
 //	an empty array is returned if the collection is not found or the collection is empty.
 //
@@ -136,9 +133,6 @@ func (webhooks *firestoreWebhooks) Get(eventType, id string) (structs.DisplayedW
 //	}
 //	display webhooks
 func (webhooks *firestoreWebhooks) GetAll(eventType string) ([]structs.DisplayedWebhook, error) {
-
-	// TODO: use get all instead of this slow method.
-
 	iter := webhooks.fireStoreClient.Collection(webhooks.collectionName).Documents(webhooks.ctx)
 	defer iter.Stop()
 
@@ -229,9 +223,6 @@ func (webhooks *firestoreWebhooks) Remove(id string) error {
 // is retrieved/called upon. The method will increment the current calls value
 // in the firestore.
 func (webhooks *firestoreWebhooks) InvokeCountryEvent(country string) {
-
-	// TODO: use sql queries instead
-	// TODO: reduce nesting
 	iter := webhooks.fireStoreClient.Collection(webhooks.collectionName).Documents(webhooks.ctx)
 	defer iter.Stop()
 
@@ -292,9 +283,6 @@ func (webhooks *firestoreWebhooks) InvokeCountryEvent(country string) {
 // is called upon. The method will increment the current calls value
 // in the firestore.
 func (webhooks *firestoreWebhooks) InvokeEndpointEvent() {
-
-	// TODO: use sql queries instead
-	// TODO: reduce nesting
 	iter := webhooks.fireStoreClient.Collection(webhooks.collectionName).Documents(webhooks.ctx)
 	defer iter.Stop()
 
@@ -349,14 +337,11 @@ func (webhooks *firestoreWebhooks) InvokeEndpointEvent() {
 	}
 }
 
-//todo look at this method again, might bee a better way to get/return codes
-
 // Status returns a code representing the status of the firestore client,
 func (webhooks *firestoreWebhooks) Status() int {
 	iter := webhooks.fireStoreClient.Collection(webhooks.collectionName).Documents(webhooks.ctx)
 	defer iter.Stop()
 
-	//TODO: Find a way to not get all webhooks.
 	_, err := iter.GetAll()
 
 	statusCode := 0
@@ -371,9 +356,6 @@ func (webhooks *firestoreWebhooks) Status() int {
 	}
 	return statusCode
 }
-
-//todo This might want to be changed later as it can be expensive to read every document just to count them.
-//todo alternative solutions: store a counter in the database
 
 // CountWebHooks is a method that counts the amount of webhooks in the collection.
 // it does this by counting the amount of Documents.
@@ -443,7 +425,12 @@ func triggerWebhook(url, contentType string, content interface{}) {
 
 	// Read response
 	response, err := io.ReadAll(res.Body)
-	defer res.Body.Close()
+	defer func(Body io.ReadCloser) {
+		err := Body.Close()
+		if err != nil {
+			log.Println("Error when closing body", err)
+		}
+	}(res.Body)
 	if err != nil {
 		log.Println("something is wrong with the invocation: ", err)
 		return

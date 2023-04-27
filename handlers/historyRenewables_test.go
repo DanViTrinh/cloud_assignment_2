@@ -16,17 +16,17 @@ const TEST_ERROR_MARGIN = 0.0000000001
 
 func TestGetRecordsBetweenDates(t *testing.T) {
 
-	case1 := []structs.CountryInfo{{Name: "Norway", Code: "nor", Year: 1970, Renewable: float64(0.3)},
-		{Name: "Norway", Code: "nor", Year: 1971, Renewable: float64(0.3)},
-		{Name: "Norway", Code: "nor", Year: 1972, Renewable: float64(0.3)},
-		{Name: "Norway", Code: "nor", Year: 1973, Renewable: float64(0.3)},
-		{Name: "Norway", Code: "nor", Year: 1974, Renewable: float64(0.3)},
-		{Name: "Norway", Code: "nor", Year: 1975, Renewable: float64(0.3)},
+	case1 := []structs.CountryInfo{{Name: "Norway", Code: "nor", Year: 1970, Renewable: 0.3},
+		{Name: "Norway", Code: "nor", Year: 1971, Renewable: 0.3},
+		{Name: "Norway", Code: "nor", Year: 1972, Renewable: 0.3},
+		{Name: "Norway", Code: "nor", Year: 1973, Renewable: 0.3},
+		{Name: "Norway", Code: "nor", Year: 1974, Renewable: 0.3},
+		{Name: "Norway", Code: "nor", Year: 1975, Renewable: 0.3},
 	}
 	result1 := []structs.CountryInfo{
-		{Name: "Norway", Code: "nor", Year: 1972, Renewable: float64(0.3)},
-		{Name: "Norway", Code: "nor", Year: 1973, Renewable: float64(0.3)},
-		{Name: "Norway", Code: "nor", Year: 1974, Renewable: float64(0.3)},
+		{Name: "Norway", Code: "nor", Year: 1972, Renewable: 0.3},
+		{Name: "Norway", Code: "nor", Year: 1973, Renewable: 0.3},
+		{Name: "Norway", Code: "nor", Year: 1974, Renewable: 0.3},
 	}
 
 	type args struct {
@@ -69,10 +69,10 @@ func TestGetRecordsBetweenDates(t *testing.T) {
 }
 
 func TestCalculateAverageBetween(t *testing.T) {
-	case1 := []structs.CountryInfo{{Name: "Norway", Code: "nor", Year: 1970, Renewable: float64(0.1)},
-		{Name: "Norway", Code: "nor", Year: 1971, Renewable: float64(0.2)},
-		{Name: "Norway", Code: "nor", Year: 1972, Renewable: float64(0.3)},
-		{Name: "Norway", Code: "nor", Year: 1975, Renewable: float64(0.6)},
+	case1 := []structs.CountryInfo{{Name: "Norway", Code: "nor", Year: 1970, Renewable: 0.1},
+		{Name: "Norway", Code: "nor", Year: 1971, Renewable: 0.2},
+		{Name: "Norway", Code: "nor", Year: 1972, Renewable: 0.3},
+		{Name: "Norway", Code: "nor", Year: 1975, Renewable: 0.6},
 	}
 
 	type args struct {
@@ -114,15 +114,15 @@ func TestCalculateAverageBetween(t *testing.T) {
 }
 
 func TestCalculateAverageForEach(t *testing.T) {
-	norway := []structs.CountryInfo{{Name: "Norway", Code: "nor", Year: 1970, Renewable: float64(0.0)},
-		{Name: "Norway", Code: "nor", Year: 1971, Renewable: float64(0.2)},
-		{Name: "Norway", Code: "nor", Year: 1972, Renewable: float64(0.3)},
-		{Name: "Norway", Code: "nor", Year: 1975, Renewable: float64(0.7)},
+	norway := []structs.CountryInfo{{Name: "Norway", Code: "nor", Year: 1970, Renewable: 0.0},
+		{Name: "Norway", Code: "nor", Year: 1971, Renewable: 0.2},
+		{Name: "Norway", Code: "nor", Year: 1972, Renewable: 0.3},
+		{Name: "Norway", Code: "nor", Year: 1975, Renewable: 0.7},
 	}
-	sweden := []structs.CountryInfo{{Name: "Sweden", Code: "swe", Year: 1970, Renewable: float64(0.0)},
-		{Name: "Sweden", Code: "swe", Year: 1971, Renewable: float64(0.0)},
-		{Name: "Sweden", Code: "swe", Year: 1972, Renewable: float64(0.1)},
-		{Name: "Sweden", Code: "swe", Year: 1975, Renewable: float64(0.3)},
+	sweden := []structs.CountryInfo{{Name: "Sweden", Code: "swe", Year: 1970, Renewable: 0.0},
+		{Name: "Sweden", Code: "swe", Year: 1971, Renewable: 0.0},
+		{Name: "Sweden", Code: "swe", Year: 1972, Renewable: 0.1},
+		{Name: "Sweden", Code: "swe", Year: 1975, Renewable: 0.3},
 	}
 
 	type args struct {
