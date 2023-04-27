@@ -19,6 +19,7 @@ func HistoryRenewablesHandler(webhooks utils.WebhookManager) func(w http.Respons
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
+			webhooks.InvokeEndpointEvent()
 			histHandlerGet(w, r, webhooks)
 		default:
 			log.Println("No implementation for method " + r.Method)

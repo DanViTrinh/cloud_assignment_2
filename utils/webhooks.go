@@ -254,7 +254,7 @@ func (webhooks *firestoreWebhooks) InvokeCountryEvent(country string) {
 			log.Printf("failed to convert webhook to struct: %v", err)
 		}
 
-		if strings.EqualFold(webhook.Country, country) || len(webhook.Country) == 0 {
+		if (strings.EqualFold(webhook.Country, country) || len(webhook.Country) == 0) && webhook.Event == constants.COUNTRY_EVENT {
 
 			_, err := doc.Ref.Update(webhooks.ctx,
 				[]firestore.Update{{

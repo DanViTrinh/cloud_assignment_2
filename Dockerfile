@@ -11,7 +11,7 @@ COPY ./handlers /go/src/app/handlers
 COPY ./constants /go/src/app/constants
 COPY ./structs /go/src/app/structs
 COPY ./utils /go/src/app/utils
-COPY ./Data /go/src/app/Data
+#COPY ./Data /go/src/app/Data
 
 # Go mod and sum 
 COPY ./go.mod /go/src/app/go.mod

@@ -5,6 +5,7 @@ import (
 	"assignment2/structs"
 	"assignment2/utils"
 	"encoding/json"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -29,13 +30,23 @@ func TestCurrentRenewablesHandler(t *testing.T) {
 	if err != nil {
 		t.Fatal("Error using webhook manager.", err.Error())
 	}
-	cache, err := utils.GetCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, constants.TEST_NEIGHBOUR_COUNTRY_CACHE)
+
+	cacheID := utils.GenerateRandomString(10)
+	cache, err := utils.GetCountryCache("../"+constants.FIRESTORE_AUTHENTICATION_PATH, cacheID)
 
 	if err != nil {
 		t.Fatal(err.Error())
 	}
-	testServer := httptest.NewServer(http.HandlerFunc(handler(webhooks, cache, borderingCountriesNorway())))
-	defer testServer.Close()
+	defer func() {
+		err := cache.Clear()
+		if err != nil {
+			log.Printf("Failed to clear cache %v", cacheID)
+		}
+
+	}()
+
+	testserver := httptest.NewServer(http.HandlerFunc(handler(webhooks, cache, borderingCountriesNorway())))
+	defer testserver.Close()
 
 	client := http.Client{}
 
@@ -51,13 +62,13 @@ func TestCurrentRenewablesHandler(t *testing.T) {
 		{
 			name: "Testing Norway's neighbours",
 			args: args{
-				testServer.URL + "/energy/v1/renewables/current/nor?neighbours=true",
+				testserver.URL + "/energy/v1/renewables/current/nor?neighbours=true",
 			},
 			want: caseNor,
 		}, {
 			name: "Testing Norway",
 			args: args{
-				testServer.URL + "/energy/v1/renewables/current/nor",
+				testserver.URL + "/energy/v1/renewables/current/nor",
 			},
 			want: norwayOnly,
 		},
@@ -399,8 +410,8 @@ func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
 		t.Fatal(err.Error())
 	}
 	handler := CurrentRenewablesHandler(webhooks, cache, utils.StubRestCountriesGet(countries))
-	testServer := httptest.NewServer(http.HandlerFunc(handler))
-	defer testServer.Close()
+	server := httptest.NewServer(http.HandlerFunc(handler))
+	defer server.Close()
 
 	tests := []struct {
 		name    string
@@ -409,17 +420,17 @@ func Test_CurrentRenewablesHandlerForCountries(t *testing.T) {
 	}{
 		{
 			name:    "Norway info",
-			request: testServer.URL + constants.CURRENT_ENDPOINT_PATH + "nor",
+			request: server.URL + constants.CURRENT_ENDPOINT_PATH + "nor",
 			want:    []structs.CountryInfo{{Name: "Norway", Code: "NOR", Year: 2021, Renewable: 71.558365}},
 		},
 		{
 			name:    "Sweden info",
-			request: testServer.URL + constants.CURRENT_ENDPOINT_PATH + "swe",
+			request: server.URL + constants.CURRENT_ENDPOINT_PATH + "swe",
 			want:    []structs.CountryInfo{{Name: "Sweden", Code: "SWE", Year: 2021, Renewable: 50.924007}},
 		},
 		{
 			name:    "norway info neighbours",
-			request: testServer.URL + constants.CURRENT_ENDPOINT_PATH + "nor?neighbours=true",
+			request: server.URL + constants.CURRENT_ENDPOINT_PATH + "nor?neighbours=true",
 			want: []structs.CountryInfo{
 				{Name: "Norway", Code: "NOR", Year: 2021, Renewable: 71.558365},
 				{Name: "Sweden", Code: "SWE", Year: 2021, Renewable: 50.924007},

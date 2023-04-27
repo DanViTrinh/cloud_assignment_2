@@ -22,10 +22,13 @@ func NotificationHandler(webhooks utils.WebhookManager) func(http.ResponseWriter
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
+			webhooks.InvokeEndpointEvent()
 			getWebhooks(w, r, webhooks)
 		case http.MethodPost:
+			webhooks.InvokeEndpointEvent()
 			registerWebhook(w, r, webhooks)
 		case http.MethodDelete:
+			webhooks.InvokeEndpointEvent()
 			deleteWebhook(w, r, webhooks)
 		default:
 			log.Println("No implementation for method " + r.Method)
