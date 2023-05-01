@@ -199,7 +199,7 @@ func findMax() (int, error) {
 // CurrentRenewablesHandlerGet
 // Handles user input and encoding of data that is returned to the user.
 func CurrentRenewablesHandlerGet(w http.ResponseWriter, r *http.Request, webhooks utils.WebhookManager, httpGet HttpGetFunc, cache utils.NeighbourCountryCache) {
-	pathParts := strings.Split(strings.TrimSuffix(r.URL.Path, "/"), "/")
+	pathParts := strings.Split(r.URL.Path, "/")
 	if len(pathParts) != 6 {
 		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 		log.Printf("Format error, invalid length of request")

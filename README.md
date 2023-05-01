@@ -11,6 +11,7 @@
 - [5. Caching](#5-caching)
 - [6. Testing](#6-testing)
 - [7. Edge cases](#7-edge-cases)
+- [8. Changes after deadline](#8-Changes-after-deadline)
 
 
 <a name="intro"></a>
@@ -284,3 +285,18 @@ the api the property that e.g. germany will be found for the search ``ger`` only
 There are some tests that rely on the firestore updating. These tests integrate a
 built-in delay to give the messages time to arrive. They have a generous delay, 
 but they might fail in extreme circumstances even if the code is correct.
+
+## 8. Changes after deadline
+Changed line 202 in currentRenewables from:
+
+pathParts := strings.Split(strings.TrimSuffix(r.URL.Path, "/"), "/")
+
+back to an older state which was:
+
+pathParts := strings.Split(r.URL.Path, "/")
+
+This fixes a bug that does not allow for all countries
+to be found.
+
+There are better fixes available but out of interest in keeping
+the code as "unchanged" as possible, we chose to do this instead.
